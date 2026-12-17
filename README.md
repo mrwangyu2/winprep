@@ -208,7 +208,7 @@ Doop 04 页设计同步：编辑器显示清单前 24 行 + 滚动条，页脚�
 python -m unittest discover -s tests
 ```
 
-覆盖（128 项）：
+覆盖（129 项）：
 
 - 基本配置门面：预检摘要 / 单步执行 / 一键修复（使用可控假探针，不触碰真实系统）、安装期间只读摘要不被阻塞
 - 基本配置各模块：设置读取、安装包目录与查找、探测策略、客户端安装器、Node / Python / CLI / 环境变量步骤、连通性、摘要构建与存储、步骤绑定
@@ -216,6 +216,7 @@ python -m unittest discover -s tests
 - 前后端 Markdown 解析器一致性（`tests/test_markdown_parity.py`，需要 node；缺少时自动跳过）
 - 前端模块图加载（`tests/test_frontend_modules.py`：在 Node 里链接整个 `web/app.js` 模块图，捕获语法与 import / export 名称错误）
 - 历史类别状态映射（`tests/test_history_lamp.py`：列表与详情共用 `categoryLamp`）
+- API Key 掩码前后端一致性（`tests/test_mask_parity.py`：后端 `mask_key` 与前端 `maskKey` 对同一批 Key 结果相同）
 - pi Agent：会话状态迁移、运行控制、任务计划、演示后端、运行日志、完整会话流程（确认 / 驳回 / 暂停）与快照字段、暂停中结束落到终态、没有勾选任务也留痕、运行中重新开始不阻塞
 - 执行历史：运行记录字段与结果映射、Markdown 渲染与解析、列表 / 读取 / 导出 / 删除 / 清空、保留上限、无法解析的文件跳过、已完成与被取消的运行各自留痕
 - HTTP 层：路由分发、鉴权、参数解析、JSON 信封、异常映射、Api 门面

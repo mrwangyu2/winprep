@@ -189,8 +189,9 @@ class AgentRunner:
 
             with self._control.lock:
                 self._ensure_current(sess)
+                # 最后一条事件与终态一起落定：此后即使被新一轮取消，记录也是完整的
+                sess.add_event("ok", "全部任务已处理完毕 · 结果已记录")
                 sess.complete()
-            self._emit(sess, "ok", "全部任务已处理完毕 · 结果已记录")
             self._log_writer.write(sess)
         except _StopRun:
             with self._control.lock:

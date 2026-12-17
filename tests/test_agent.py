@@ -75,6 +75,7 @@ class TestAgentRunner(unittest.TestCase):
         self.assertEqual(states, {"卸载清理": "done", "常用应用及配置": "skipped", "系统优化": "done"})
         self.assertIsNone(snap["confirmation"])
         self.assertIn("ok", [e["kind"] for e in snap["events"]])
+        self.assertEqual(snap["events"][-1]["kind"], "ok")  # 收尾事件与终态一起落定
 
         # 运行日志已写入
         logs = list((self.data_dir / "logs").glob("agent-*.md"))

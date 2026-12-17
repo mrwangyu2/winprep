@@ -44,6 +44,12 @@ export function updateModelPreview() {
   $("#pv-api-key").textContent = (maskKey(v.api_key) || "—") + "（已隐藏）";
 }
 
+/** 任一连接字段被修改：上次的测试结果作废，撤下「连接正常」并回到未测试。 */
+function markUntested() {
+  setConnPill(null);
+  setModelTestBox("neutral", "尚未测试", "点击「测试连接」验证接口是否可用");
+}
+
 export function setModelTestBox(kind, title, desc) {
   setConnPill(kind);
   const box = $("#model-test-box");
@@ -117,7 +123,7 @@ export async function saveModelConfig() {
     return;
   }
   renderModelConfig(res.config);
-  setModelTestBox("neutral", "配置已保存", "已保存到本机 · 接入真实 pi Agent 后按这份配置调用模型");
+  setModelTestBox("neutral", "配置已保存", "仅保存在本机 · 可点「测试连接」验证接口是否可用");
   toast("模型配置已保存", "ok");
 }
 
@@ -133,22 +139,36 @@ export async function resetModelConfig() {
 }
 
 export function bindModelEvents() {
+  const onFieldInput = () => {
+    markUntested();
+    updateModelPreview();
+  };
   ["#model-base-url", "#model-api-name"].forEach((sel) => {
     const el = $(sel);
-    if (el) el.addEventListener("input", updateModelPreview);
+    if (el) el.addEventListener("input", onFieldInput);
   });
   const keyInput = $("#model-api-key");
   keyInput.addEventListener("input", () => {
-    keyState.real = keyInput.value; // 掩码状态下输入框只读，不会触发这里
-    updateModelPreview();
+    if (keyInput.readOnly) return; // 掩码状态下输入框只读，不接收输入
+    keyState.real = keyInput.value;
+    onFieldInput();
+  });
+  // 点眼睛时输入框会先失焦：这次失焦不自动打码，隐藏交给随后的 click 处理，
+  // 否则 blur 先打码、click 又显示，眼睛就藏不住 Key 了。
+  let eyePressed = false;
+  const eye = $("#model-eye");
+  eye.addEventListener("pointerdown", () => {
+    eyePressed = true;
   });
   keyInput.addEventListener("blur", () => {
+    if (eyePressed) return;
     if (keyState.revealed) {
       keyState.revealed = false;
       renderKeyField();
     }
   });
-  $("#model-eye").addEventListener("click", () => {
+  eye.addEventListener("click", () => {
+    eyePressed = false;
     keyState.revealed = !keyState.revealed;
     renderKeyField();
     if (keyState.revealed) {

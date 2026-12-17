@@ -39,14 +39,14 @@ def registry_display_names() -> list[str]:
     return names
 
 
-def from_registry(keywords: list[str], exe_names: list[str]) -> tuple[bool, str]:
+def from_registry(keywords: list[str], _exe_names: list[str]) -> tuple[bool, str]:
     for display in registry_display_names():
         if any(k in display.lower() for k in keywords):
             return True, f"已安装：{display}"
     return False, ""
 
 
-def from_program_dirs(keywords: list[str], exe_names: list[str]) -> tuple[bool, str]:
+def from_program_dirs(keywords: list[str], _exe_names: list[str]) -> tuple[bool, str]:
     dirs: list[Path] = []
     for env_key in ("ProgramFiles", "ProgramFiles(x86)"):
         val = os.environ.get(env_key)
@@ -75,7 +75,8 @@ def from_commands(keywords: list[str], exe_names: list[str]) -> tuple[bool, str]
     return False, ""
 
 
-# 探测策略按优先级排列；每项签名为 (keywords, exe_names) -> (是否找到, 说明)
+# 探测策略按优先级排列；每项签名为 (keywords, exe_names) -> (是否找到, 说明)。
+# 前两个策略只看 keywords（参数名带下划线表示不用），exe_names 只有 from_commands 用得到。
 STRATEGIES = (from_registry, from_program_dirs, from_commands)
 
 

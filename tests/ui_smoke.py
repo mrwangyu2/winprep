@@ -163,6 +163,15 @@ def main() -> None:
             "(function(){var k=document.getElementById('model-api-key');return JSON.stringify({type:k.type,readOnly:k.readOnly,"
             "len:k.value.length,preview:document.getElementById('pv-api-key').textContent});})()",
         )
+        # 再点一次眼睛应当隐藏：模拟真实点击顺序（按下 → 输入框失焦 → click）
+        report["model_eye_hide"] = js_eval(
+            window,
+            "(function(){var eye=document.getElementById('model-eye'),k=document.getElementById('model-api-key');"
+            "eye.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.blur();eye.click();"
+            "return JSON.stringify({readOnly:k.readOnly,shown:k.value,focused:document.activeElement===k});})()",
+        )
+        js_eval(window, "document.getElementById('model-eye').click()")
+        time.sleep(0.2)
         js_eval(
             window,
             "(function(){var k=document.getElementById('model-api-key');k.value='ABCD1234567890XYZ';"
@@ -206,6 +215,13 @@ def main() -> None:
             "errors:window.__winprepErrors||[]});})()",
         )
         # 点击「允许继续」
+        js_eval(window, "window.__cfBtn = document.querySelector('[data-confirm=\"allow\"]')")
+        time.sleep(1.2)  # 跨过两次轮询：确认卡片不应被重建
+        report["agent_confirm_stable"] = js_eval(
+            window,
+            "(function(){var b=document.querySelector('[data-confirm=\"allow\"]');"
+            "return JSON.stringify({same:!!b && b===window.__cfBtn,disabled:b?b.disabled:null});})()",
+        )
         js_eval(window, "(document.querySelector('[data-confirm=\"allow\"]')||{click:function(){}}).click()")
         time.sleep(1.0)
         report["agent_after_allow"] = js_eval(

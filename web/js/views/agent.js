@@ -19,6 +19,7 @@ const AGENT_STATUS = {
 const TERMINAL = ["done", "stopped"];
 
 let pollTimer = null;
+let runActive = false;
 
 export function agentTitle(goal) {
   if (!goal) return "执行 AI 任务";
@@ -94,9 +95,11 @@ function renderConfirm(snap, status) {
   const slot = $("#agent-confirm-slot");
   const meta = $("#agent-confirm-meta");
   const cf = snap.confirmation;
+  let label;
+  let html;
   if (cf && (status === "waiting_confirm" || status === "paused")) {
-    meta.textContent = "WAITING";
-    slot.innerHTML =
+    label = "WAITING";
+    html =
       '<div class="cf-box"><div class="cf-top"><span class="cf-warn">' + ICONS.warn + "</span>" +
       '<div class="cf-title">' + esc(cf.title) + "</div></div>" +
       '<p class="cf-desc">' + esc(cf.desc) + "</p>" +
@@ -105,14 +108,20 @@ function renderConfirm(snap, status) {
       '<div class="cf-actions"><button class="btn primary sm" data-confirm="allow">允许继续</button>' +
       '<button class="btn ghost sm" data-confirm="reject">驳回</button></div></div>';
   } else {
-    meta.textContent = status === "done" ? "DONE" : status === "stopped" ? "STOPPED" : "IDLE";
+    label = status === "done" ? "DONE" : status === "stopped" ? "STOPPED" : "IDLE";
     let text;
     if (status === "done") text = "<b>任务已结束</b> · 所有需要确认的操作都已处理";
     else if (status === "stopped") text = "<b>任务已终止</b> · 可以重新下达目标";
     else if (status === "paused") text = "<b>已暂停</b> · 点击右上角「继续执行」恢复";
     else text = "<b>暂无待确认操作</b> · 需要你确认时会出现在这里";
-    slot.innerHTML = '<div class="cf-empty">' + text + "</div>";
+    html = '<div class="cf-empty">' + text + "</div>";
   }
+  // 只在内容变化时重绘：轮询每 500 ms 一次，重建按钮会让落在按下与松开之间的点击失效
+  if (slot.dataset.sig !== html) {
+    slot.innerHTML = html;
+    slot.dataset.sig = html;
+  }
+  if (meta.textContent !== label) meta.textContent = label;
 }
 
 export function renderAgent() {
@@ -156,6 +165,7 @@ export async function refreshAgent() {
 
 /** 离开本次执行：停止轮询。 */
 export function leaveRun() {
+  runActive = false;
   if (pollTimer) {
     clearInterval(pollTimer);
     pollTimer = null;
@@ -163,14 +173,19 @@ export function leaveRun() {
 }
 
 export async function enterRun() {
+  runActive = true;
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
   try {
     // 只读取状态：没有会话时显示「待开始」，不会自动开跑（运行由首页「交给 pi Agent」或「再次执行」发起）
     state.agent = await apiProxy.agent_state();
-    renderAgent();
+    if (runActive) renderAgent();
   } catch (e) {
     toast("无法获取执行状态：" + e.message, "bad");
   }
-  leaveRun();
+  if (!runActive) return; // 等待状态期间已经离开本次执行，不再启动轮询
   pollTimer = setInterval(refreshAgent, 500);
   refreshAgent();
 }
@@ -195,6 +210,7 @@ export function bindAgentEvents() {
       state.agent = await apiProxy.agent_confirm(btn.dataset.confirm === "allow");
       renderAgent();
     } catch (err) {
+      if (btn.isConnected) btn.disabled = false; // 失败后恢复可点（确认卡片不再随轮询重建）
       toast("确认失败：" + err.message, "bad");
     }
   });
