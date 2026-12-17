@@ -9,6 +9,7 @@ from .cli_tools_step import CliToolsStep
 from .client_installer import ClientInstaller
 from .connectivity import ConnectivityChecker
 from .detection import find_installed_app
+from .hosts_step import HostsStep
 from .node_step import NodeStep
 from .python_step import PythonStep
 from .settings import SettingsStore
@@ -16,12 +17,13 @@ from .winget_installer import WingetInstaller
 
 
 class DevEnv(NamedTuple):
-    """AI 与开发环境的四个步骤对象。"""
+    """AI 与开发环境的五个步骤对象。"""
 
     node: NodeStep
     python: PythonStep
     cli: CliToolsStep
     ai_env: AiEnvStep
+    hosts: HostsStep
 
 
 def build_dev_env(winget: WingetInstaller, settings: SettingsStore) -> DevEnv:
@@ -30,6 +32,7 @@ def build_dev_env(winget: WingetInstaller, settings: SettingsStore) -> DevEnv:
         python=PythonStep(winget),
         cli=CliToolsStep(winget),
         ai_env=AiEnvStep(settings),
+        hosts=HostsStep(),
     )
 
 
@@ -130,5 +133,15 @@ def build_steps(
             "probe": '[Environment]::GetEnvironmentVariable("AI_API_KEY","User")',
             "probe_fn": dev_env.ai_env.probe,
             "apply_fn": dev_env.ai_env.apply,
+        },
+        {
+            "id": "ai.hosts",
+            "module": "ai",
+            "no": "05",
+            "name": "绑定 AI 服务域名 hosts",
+            "desc": "ai.sohuno.com · api.ai.sohuno.com 指向内网地址",
+            "probe": "Get-Content C:\\Windows\\System32\\drivers\\etc\\hosts",
+            "probe_fn": dev_env.hosts.probe,
+            "apply_fn": dev_env.hosts.apply,
         },
     ]

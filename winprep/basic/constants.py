@@ -1,5 +1,10 @@
 """基本配置的静态元数据与常量。"""
 
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
 MODULES = [
     {
         "id": "network",
@@ -9,7 +14,7 @@ MODULES = [
     {
         "id": "ai",
         "title": "AI 与开发环境",
-        "desc": "Node.js · Python · CLI 工具 · API 密钥",
+        "desc": "Node.js · Python · CLI 工具 · hosts 绑定 · API 密钥",
     },
 ]
 
@@ -30,3 +35,11 @@ CLI_TOOLS = [
 ]
 
 CLI_WINGET_PACKAGES = (("git", "Git.Git"), ("gh", "GitHub.cli"))
+
+HOSTS_PATH = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "drivers" / "etc" / "hosts"
+
+#: AI 服务域名 → 内网地址（公网 DNS 没有记录，必须写 hosts 才能解析）：(IP, 域名)
+HOSTS_ENTRIES = (
+    ("10.32.73.66", "ai.sohuno.com"),
+    ("10.32.73.46", "api.ai.sohuno.com"),
+)

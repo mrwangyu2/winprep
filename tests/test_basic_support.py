@@ -261,7 +261,7 @@ class TestStepWiring(TempDirCase):
         steps = build_steps(client, conn, dev)
         self.assertEqual(
             [s["id"] for s in steps],
-            ["net.boostnet", "net.ninja", "net.conn", "ai.node", "ai.python", "ai.cli", "ai.env"],
+            ["net.boostnet", "net.ninja", "net.conn", "ai.node", "ai.python", "ai.cli", "ai.env", "ai.hosts"],
         )
         self.assertIs(steps[2]["probe_fn"], conn.probe)
         self.assertIs(steps[2]["apply_fn"], conn.apply)
@@ -270,6 +270,7 @@ class TestStepWiring(TempDirCase):
         self.assertEqual(steps[4]["apply_fn"], dev.python.apply)
         self.assertEqual(steps[5]["apply_fn"], dev.cli.apply)
         self.assertEqual(steps[6]["apply_fn"], dev.ai_env.apply)
+        self.assertEqual(steps[7]["apply_fn"], dev.hosts.apply)
 
 
 if __name__ == "__main__":

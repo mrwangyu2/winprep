@@ -9,7 +9,7 @@
 | 菜单 | Frame | 说明 |
 |---|---|---|
 | 首页 | 01 首页 · 本程序 + pi Agent | 基本配置概览（网络翻墙 / AI 与开发环境）+ 交给 AI 的自然语言输入框与示例任务 |
-| 基本配置 | 02 基本配置 · 网络与 AI | 7 个内置步骤的真实预检（已验证 / 待执行）、单步「执行」、查看详情、「重新预检全部」「验证并修复」；网络环境为翻墙配置（BoostNet、Ninja Desktop） |
+| 基本配置 | 02 基本配置 · 网络与 AI | 8 个内置步骤的真实预检（已验证 / 待执行）、单步「执行」、查看详情、「重新预检全部」「验证并修复」；网络环境为翻墙配置（BoostNet、Ninja Desktop） |
 | AI 任务 | 04 AI 任务 · 任务清单 | 编辑 `data/winprep-agent-tasks.md`（语法高亮 + 行号），右侧实时解析结果与 Markdown 语法速查 |
 | AI 任务 | 05 AI 任务 · 模型连接 | 与任务清单同页的「模型连接」标签：Base URL / API Key / api-name、配置预览、测试连接、恢复默认、保存配置 |
 | 执行 | 03 执行 · 任务运行 | 「本次执行」标签：执行时间线（PLAN / TOOL / ASK / OK / INFO）、任务列表、写入前「需要你的确认」卡片（允许继续 / 驳回）、暂停 / 继续、编辑任务、模型连接入口；没有会话时显示「待开始」引导，不自动开跑 |
@@ -80,7 +80,7 @@ winprep/
   basic_config.py         基本配置门面：步骤注册表、缓存、run_step / fix_all 编排
   basic/                  基本配置实现：constants / settings / packages / detection / connectivity /
                           winget_installer / client_installer / node_step / python_step /
-                          cli_tools_step / ai_env_step / steps / summary_builder / summary_store
+                          cli_tools_step / ai_env_step / hosts_step / steps / summary_builder / summary_store
   model_config.py         模型连接配置存储与校验（base_url / api_key / api_name）
   model_client.py         OpenAI 兼容 Chat Completions 连通性探测
   ai_tasks.py             AI 任务清单公共接口（解析 / 校验 / 保存）
@@ -127,6 +127,7 @@ tests/                    后端单元测试（unittest）、前后端解析器�
 | AI 与开发 02 | 安装 Python 3.12 | `python --version`（要求 ≥ 3.12） | `winget install Python.Python.3.12` |
 | AI 与开发 03 | 安装 CLI 工具 | 检查 git / gh / pnpm / uv | winget 安装 git、gh；npm 安装 pnpm；pip 安装 uv |
 | AI 与开发 04 | 写入 AI 环境变量 | 读取用户环境变量 `AI_API_KEY` | 从 `WINPREP_AI_API_KEY` 或 `data/settings.json` 的 `ai_api_key` 取值，写入用户环境变量 |
+| AI 与开发 05 | 绑定 AI 服务域名 hosts | 读取 hosts 文件，检查 `ai.sohuno.com` / `api.ai.sohuno.com` 是否分别指向 `10.32.73.66` / `10.32.73.46` | 备份为 `hosts.winprep.bak` 后写入缺失或不一致的绑定（需要管理员权限） |
 
 说明：
 - 预检全部只读；「执行」「验证并修复」才会运行安装/写入命令，每步执行后自动复检；已满足的步骤会被跳过。
@@ -208,10 +209,10 @@ Doop 04 页设计同步：编辑器显示清单前 24 行 + 滚动条，页脚�
 python -m unittest discover -s tests
 ```
 
-覆盖（129 项）：
+覆盖（139 项）：
 
 - 基本配置门面：预检摘要 / 单步执行 / 一键修复（使用可控假探针，不触碰真实系统）、安装期间只读摘要不被阻塞
-- 基本配置各模块：设置读取、安装包目录与查找、探测策略、客户端安装器、Node / Python / CLI / 环境变量步骤、连通性、摘要构建与存储、步骤绑定
+- 基本配置各模块：设置读取、安装包目录与查找、探测策略、客户端安装器、Node / Python / CLI / 环境变量 / hosts 绑定步骤、连通性、摘要构建与存储、步骤绑定
 - AI 任务清单：行分类、解析与校验（确认策略、子项、警告、结构错误）、默认清单内容
 - 前后端 Markdown 解析器一致性（`tests/test_markdown_parity.py`，需要 node；缺少时自动跳过）
 - 前端模块图加载（`tests/test_frontend_modules.py`：在 Node 里链接整个 `web/app.js` 模块图，捕获语法与 import / export 名称错误）

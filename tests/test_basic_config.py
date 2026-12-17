@@ -30,9 +30,9 @@ class TestBasicConfig(unittest.TestCase):
         summary = self.bc.probe_all()
         self.assertEqual([m["id"] for m in summary["modules"]], ["network", "ai"])
         self.assertEqual(summary["modules"][0]["total"], 3)
-        self.assertEqual(summary["modules"][1]["total"], 4)
+        self.assertEqual(summary["modules"][1]["total"], 5)
         self.assertEqual(summary["modules"][1]["ready"], 2)
-        self.assertEqual(summary["stats"], {"ready": 2, "total": 7})
+        self.assertEqual(summary["stats"], {"ready": 2, "total": 8})
         self.assertEqual(len(summary["last_run"]), 2)
         self.assertTrue((Path(self.tmp.name) / "state.json").exists())
 
@@ -55,8 +55,8 @@ class TestBasicConfig(unittest.TestCase):
         skipped = [r["id"] for r in res["results"] if r["skipped"]]
         applied = [r["id"] for r in res["results"] if not r["skipped"]]
         self.assertEqual(skipped, ["ai.node", "ai.python"])
-        self.assertEqual(len(applied), 5)
-        self.assertEqual(res["summary"]["stats"], {"ready": 7, "total": 7})
+        self.assertEqual(len(applied), 6)
+        self.assertEqual(res["summary"]["stats"], {"ready": 8, "total": 8})
 
     def test_summary_not_blocked_while_step_runs(self):
         # 安装器可能跑几分钟；只读摘要不能被它占着的锁挡住
