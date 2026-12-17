@@ -1,0 +1,4 @@
+# Windows 批处理必须是 CRLF：cmd.exe 按系统代码页逐字节读批处理，
+# LF 换行会让含中文的行解析错乱。
+*.cmd text eol=crlf
+*.bat text eol=crlf

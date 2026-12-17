@@ -3,6 +3,10 @@ __pycache__/
 *.py[cod]
 .venv/
 
+# 打包产物（PyInstaller 工作目录与 dist）
+build/
+dist/
+
 # 运行时数据（首次启动自动创建；AI 任务清单模板见 winprep/default_tasks.md）
 data/
 

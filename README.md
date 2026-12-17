@@ -39,7 +39,19 @@ run.bat --test     :: 运行后端单元测试
 - Windows 10/11（使用 Edge WebView2）
 - 环境变量：
   - `WINPREP_DEBUG=1` 打开 pywebview 调试
-  - `WINPREP_SMOKE=1` 冒烟模式：窗口创建后 3 秒自动关闭
+  - `WINPREP_SMOKE=1` 冒烟模式：等待前端就绪后自动关闭窗口（最长 12 秒）
+
+## 打包（单文件 exe）
+
+```bash
+pip install pyinstaller        # 只有打包时需要
+build.cmd                      # 版本号取自 version.txt；也可以 build.cmd 0.2.0
+```
+
+- 产物：`dist\WinPrep.exe`（单文件，自带 Python 和全部依赖，不需要装 Python）和 `dist\WinPrep-v<版本>-win64.zip`（发布包，里面只有 exe）
+- 做法与 Pulse 相同：`WinPrep.spec` 用 PyInstaller 打单文件、无控制台、不用 UPX；`web/`、默认任务清单和 pywebview 自带的 `lib` / `js` 一并打进去
+- 打包后只读资源从 PyInstaller 的解包目录读取；**运行数据写在 exe 旁边的 `data\` 目录**（任务清单、模型配置、运行记录、安装包），所以 exe 要放在可写目录
+- `build/` 和 `dist/` 已在 `.gitignore` 里；批处理文件按 `.gitattributes` 始终以 CRLF 检出（cmd.exe 读 LF 换行的中文批处理会解析错乱）
 
 ## 常见问题
 
@@ -54,6 +66,10 @@ run.bat --test     :: 运行后端单元测试
 
 ```
 app.py                    入口：组装本地 HTTP 服务（业务方法 + 窗口控制 + 诊断）并启动无边框 pywebview 窗口（1280×800）
+WinPrep.spec              PyInstaller 打包配置（单文件 exe）
+build.cmd                 打包脚本：生成 dist\WinPrep.exe 与发布包 zip
+version.txt               打包版本号
+winprep.ico               应用图标
 winprep/
   api.py                  业务 API 门面（HTTP /api/<method>）与 rpc_handlers
   http_api.py             HTTP 传输：ApiRouter、JsonRpcEndpoint（鉴权 / 参数解析 / JSON 信封）、静态文件处理器

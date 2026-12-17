@@ -5,6 +5,8 @@
 
 运行：
     python app.py
+打包（单文件 exe，参考 Pulse 的做法）：
+    build.cmd
 可选环境变量：
     WINPREP_DEBUG=1   打开 pywebview 调试
     WINPREP_SMOKE=1   冒烟模式：窗口创建后等待前端就绪并自动关闭
@@ -15,6 +17,7 @@ from __future__ import annotations
 import functools
 import os
 import secrets
+import sys
 import threading
 import traceback
 from pathlib import Path
@@ -78,9 +81,23 @@ def _log_error(base_dir: Path, text: str) -> None:
         pass
 
 
+def resource_dir() -> Path:
+    """只读资源目录（web/ 与默认任务清单）：打包成 exe 后是 PyInstaller 的解包目录。"""
+    if getattr(sys, "frozen", False):
+        return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+    return Path(__file__).resolve().parent
+
+
+def data_root() -> Path:
+    """可写的数据根目录（其下的 data/ 存清单、配置与日志）：打包后是 exe 所在目录。"""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent
+
+
 def main() -> None:
-    base_dir = Path(__file__).resolve().parent
-    server = create_server(base_dir)
+    base_dir = data_root()
+    server = create_server(base_dir, web_dir=resource_dir() / "web")
 
     window = webview.create_window(
         APP_TITLE,
