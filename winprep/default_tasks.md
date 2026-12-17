@@ -1,0 +1,250 @@
+# AI 任务清单
+
+> 基线：Windows 10 专业版 22H2 · 管理员 · x64 · zh-CN
+> 已装：163 个程序 · 15 个自启动项 · C 盘可用 433 GB · 用户 TEMP 约 24 GB
+> 目标：按清单清理预装应用与卸载残留，按本机已装软件恢复常用应用，并做系统优化。
+> 执行：写操作前先请我确认；已满足或已不存在的项直接跳过，每项完成后复检并记录结果。
+> 保留：BoostNet、NinjaDesktop、WireGuard、Docker、WSL、火绒安全、微信。
+> 来源：系统优化项参考 win10-optimize（C:\frank\develop\win10-optimize）。
+
+## 卸载清理
+- [x] 卸载预装应用（27 项；不存在则跳过）
+  - 卸载：小娜 Cortana（Microsoft.549981C3F5F10）
+  - 卸载：MSN 天气（Microsoft.BingWeather）
+  - 卸载：获取帮助（Microsoft.GetHelp）
+  - 卸载：使用技巧（Microsoft.Getstarted）
+  - 卸载：3D 查看器（Microsoft.Microsoft3DViewer）
+  - 卸载：Office 中心（Microsoft.MicrosoftOfficeHub）
+  - 卸载：电脑管家（Microsoft.MicrosoftPCManager）
+  - 卸载：纸牌合集（Microsoft.MicrosoftSolitaireCollection）
+  - 卸载：便笺（Microsoft.MicrosoftStickyNotes）
+  - 卸载：混合现实门户（Microsoft.MixedReality.Portal）
+  - 卸载：画图（Microsoft.MSPaint）
+  - 卸载：OneNote（Microsoft.Office.OneNote）
+  - 卸载：人脉（Microsoft.People）
+  - 卸载：截图和草图（Microsoft.ScreenSketch）
+  - 卸载：Skype（Microsoft.SkypeApp）
+  - 卸载：钱包（Microsoft.Wallet）
+  - 卸载：照片（Microsoft.Windows.Photos）
+  - 卸载：闹钟和时钟（Microsoft.WindowsAlarms）
+  - 卸载：计算器（Microsoft.WindowsCalculator）
+  - 卸载：相机（Microsoft.WindowsCamera）
+  - 卸载：邮件和日历（microsoft.windowscommunicationsapps）
+  - 卸载：反馈中心（Microsoft.WindowsFeedbackHub）
+  - 卸载：地图（Microsoft.WindowsMaps）
+  - 卸载：录音机（Microsoft.WindowsSoundRecorder）
+  - 卸载：你的手机（Microsoft.YourPhone）
+  - 卸载：Groove 音乐（Microsoft.ZuneMusic）
+  - 卸载：电影和电视（Microsoft.ZuneVideo）
+  - 方式：Remove-AppxPackage 按包名逐个卸载，失败项再用 BCUninstaller 静默处理
+  - 说明：截图、计算器、画图仍有 System32 经典版可用，需要 UWP 版请取消勾选
+  - 验收：Get-AppxPackage 不再返回上述包名，逐项记录成功或失败原因
+- [x] 卸载应用商店与 Xbox 组件（9 项；BCU 已卸载项）
+  - 卸载：Microsoft Store（Microsoft.WindowsStore）
+  - 卸载：App Installer / winget（Microsoft.DesktopAppInstaller）
+  - 卸载：商店购买应用（Microsoft.StorePurchaseApp）
+  - 卸载：Xbox App（Microsoft.XboxApp）
+  - 卸载：Xbox Game Bar（Microsoft.XboxGamingOverlay）
+  - 卸载：Xbox Game Bar 插件（Microsoft.XboxGameOverlay）
+  - 卸载：Xbox TCUI（Microsoft.Xbox.TCUI）
+  - 卸载：Xbox 身份提供程序（Microsoft.XboxIdentityProvider）
+  - 卸载：Xbox 语音转文字浮层（Microsoft.XboxSpeechToTextOverlay）
+  - 说明：安装清单需要 winget，会先装回 App Installer；如需 Store 请取消本项
+  - 方式：Remove-AppxPackage 或 BCUninstaller，被占用时先结束对应进程
+- [x] 卸载预装系统扩展（3 项）
+  - 卸载：HEIF 图像扩展（Microsoft.HEIFImageExtension）
+  - 卸载：WebP 图像扩展（Microsoft.WebpImageExtension）
+  - 卸载：Web 媒体扩展（Microsoft.WebMediaExtensions）
+- [x] 重试 BCUninstaller 日志中的失败项
+  - 卸载：jq 1.8.2（BCU 日志报错：winget 缺失，当前仍在 WinGet Packages）
+  - 清理：AWSCLIV2 残留（BCU 日志报错；程序目录已不存在，检查注册表与开始菜单）
+  - 关闭：Subscribed content 自动安装建议应用（BCU 日志报错 59）
+  - 关闭：Decreased Wallpaper quality 壁纸高压缩（BCU 日志报错 59）
+  - 方式：先用 BCUninstaller 对应项；jq 直接删除 WinGet Packages 目录与卸载注册表项
+- [x] 移除浏览器更新任务与安装残留
+  - 清理：Edge / Chrome 自动更新计划任务、GoogleUpdater 缓存
+  - 方式：schtasks 删除任务，清理 Google\Update 与 EdgeUpdate 缓存目录
+- [x] 精简自启动项（现有 15 项，停用 5 项，清理 3 项失效）
+  - 停用：eM Client、Pulse 温度传感器、GhostDownloader 自启动
+  - 停用：Chrome 与 Edge 的自动启动；程序本身保留
+  - 清理：eM Client、Netbird、Pulse 的 Run 键（程序目录已不存在，属失效项）
+  - 保留：uTools、Docker Desktop、NinjaDesktop、RustDesk Tray、new-api.lnk、start-dsh.vbs 与系统托盘
+  - 方式：修改注册表 Run 键与启动文件夹快捷方式，修改前导出备份
+- [x] 禁用遥测类计划任务
+  - 禁用：PlatformExperiencesHelper_Daily / Metrics / OnUnlock 三项
+  - 确认：DiagTrack 服务保持 Disabled（当前已停用）
+  - 验收：Get-ScheduledTask 中三项状态为 Disabled
+- [x] 清理临时文件与缓存（用户 TEMP 约 24 GB）
+  - 清理：%TEMP%、缩略图缓存、Windows 更新缓存
+  - 不碰：项目目录、Docker / WSL 数据、正在使用的安装包
+  - 验收：清理前列出占用空间，清理后复查释放量
+
+## 常用应用及配置
+- [x] 恢复 winget 并安装终端：App Installer、Windows Terminal、PowerShell
+  - 安装：App Installer（winget，https://aka.ms/getwinget）
+  - 安装：Windows Terminal（winget: Microsoft.WindowsTerminal；或免安装版 WindowsTerminal_*_x64.zip，https://github.com/microsoft/terminal/releases/latest）
+  - 安装：PowerShell（winget: Microsoft.PowerShell）
+  - 配置：Windows Terminal 默认配置 PowerShell 7，并设为默认终端
+- [x] 安装浏览器与通讯：Chrome、微信、Betterbird
+  - 安装：Google Chrome（winget: Google.Chrome）
+  - 安装：微信（winget: Tencent.WeChat）
+  - 安装：Betterbird（官网 https://www.betterbird.eu/）
+- [x] 安装笔记与效率：Obsidian、为知笔记、uTools
+  - 安装：Obsidian（winget: Obsidian.Obsidian）
+  - 安装：为知笔记（官网 https://www.wiz.cn）
+  - 安装：uTools（官网 https://www.u.tools）
+- [x] 安装开发工具：VS Code、Git、Node、pnpm、Python、uv
+  - 安装：Visual Studio Code（winget: Microsoft.VisualStudioCode）
+  - 安装：Git（winget: Git.Git）
+  - 安装：Node.js LTS（winget: OpenJS.NodeJS.LTS）
+  - 安装：pnpm（winget: pnpm.pnpm）
+  - 安装：Python（winget: Python.Python.3）
+  - 安装：uv（winget: astral-sh.uv）
+- [x] 安装 Rust 与编辑器：Rustup、Zed Preview
+  - 安装：Rustup（winget: Rustlang.Rustup），勾选 MSVC 工具链
+  - 安装：Zed Preview（官网 https://zed.dev）
+- [x] 安装容器与 WSL：Docker Desktop、WSL2 Ubuntu
+  - 安装：WSL2 + Ubuntu（最新 LTS；winget search --id Canonical.Ubuntu 选最新 LTS）
+  - 安装：Docker Desktop（winget: Docker.DockerDesktop）
+  - 配置：WSL 默认版本为 2；在 .wslconfig 设置内存上限
+- [x] 安装系统与网络工具：火绒、RustDesk、WireGuard、AutoHotkey、PuTTY、MobaXterm、BCUninstaller
+  - 安装：火绒安全软件（官网 https://www.huorong.cn）
+  - 安装：RustDesk（GitHub: https://github.com/rustdesk/rustdesk/releases/latest，下载 rustdesk-*-x86_64.msi；winget 仓库已下架，勿用 winget）
+  - 安装：WireGuard（winget: WireGuard.WireGuard；官网 https://www.wireguard.com/install/）
+  - 安装：AutoHotkey（winget: AutoHotkey.AutoHotkey）
+  - 安装：PuTTY（winget: PuTTY.PuTTY）
+  - 安装：MobaXterm 便携版（官网 https://mobaxterm.mobatek.net/download.html 下载 Portable edition；或 winget: Mobatek.MobaXterm 安装版）
+  - 说明：MobaXterm 本机为便携版（C:\frank\tools\MobaXterm_Portable_v26.6\MobaXterm_Personal_26.6.exe），Home Edition 个人免费
+  - 安装：BCUninstaller（winget: Klocman.BulkCrapUninstaller）
+- [x] 安装命令行与硬件工具：jq、ripgrep、FFmpeg、GPU-Z、Ghost Downloader、图吧工具箱
+  - 安装：jq（winget: jqlang.jq）
+  - 安装：ripgrep（winget: BurntSushi.ripgrep.MSVC）
+  - 安装：FFmpeg（winget: Gyan.FFmpeg）
+  - 安装：GPU-Z（winget: TechPowerUp.GPU-Z）
+  - 安装：Ghost Downloader（GitHub: https://github.com/XiaoYouChR/Ghost-Downloader-3/releases/latest，下载 Ghost-Downloader-*-Windows-x86_64-Setup.exe）
+  - 安装：图吧工具箱（官网 https://www.tbtool.cn）
+- [x] 安装 AI 编程与终端增强：Claude Code CLI、OpenSSH、psmux
+  - 安装：Claude Code CLI（winget: Anthropic.ClaudeCode；或 npm install -g @anthropic-ai/claude-code@latest；GitHub: https://github.com/anthropics/claude-code/releases/latest）
+  - 安装：OpenSSH 客户端（系统可选功能；Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0）
+  - 安装：OpenSSH 服务器（系统可选功能；Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0；会开放 22 端口）
+  - 安装：psmux（winget: marlocarlo.psmux；GitHub: https://github.com/psmux/psmux/releases/latest，下载 psmux-*-windows-x64.zip）
+  - 现状：本机已装 Claude Code 2.1.332、OpenSSH 客户端与服务器（sshd 运行中）、psmux 3.4.0
+  - 方式：先只读检查 claude --version、ssh -V、Get-WindowsCapability -Online 中的 OpenSSH 项、psmux -V，已装则跳过
+  - 说明：OpenSSH 服务器装完不自动启动，需要从其他设备登录本机时再启动 sshd
+  - 验收：claude --version、ssh -V、psmux -V 均返回版本号
+- [x] 安装阅读、监控与跨机协作：ReadAny、XMeters、Mouse without Borders
+  - 安装：ReadAny（GitHub: https://github.com/codedogQBY/ReadAny/releases/latest，下载 ReadAny_*_x64_en-US.msi）
+  - 安装：XMeters（官网 https://entropy6.com/xmeters/downloads/XMetersSetup.exe；个人免费，无 GitHub 仓库）
+  - 安装：Mouse without Borders（winget: Microsoft.MouseWithoutBorders；官方下载 https://www.microsoft.com/en-us/download/details.aspx?id=35460）
+  - 现状：本机已装 ReadAny 1.3.7、XMeters 1.0.103、Mouse without Borders 2.2.1.327
+  - 说明：Mouse without Borders 需在每台电脑安装同一版本并配对；也可随 PowerToys 安装（GitHub: https://github.com/microsoft/PowerToys/releases/latest）
+  - 验收：三款应用可从开始菜单启动，XMeters 在任务栏显示 CPU / 内存 / 网络 / 磁盘
+- [x] 配置 VS Code、Git 与 7-Zip
+  - 配置 VS Code：中文语言包、Python、Rust Analyzer、ESLint、Markdown All in One；开启设置同步
+  - 配置 Git：user.name=mrwangyu2；user.email 使用当前邮箱；core.autocrlf=input
+  - 配置 7-Zip：把 C:\Program Files\7-Zip 写入系统 PATH
+  - 验收：code --list-extensions、git config --global --list、7z 命令均正常
+- [x] 配置 Windows Terminal：快捷键与标签栏颜色（按本机现状）
+  - 配置：新建与切换标签 — Terminal.OpenNewTab=alt+c、ctrl+shift+t；Terminal.NextTab=alt+n；Terminal.PrevTab=alt+p；Terminal.SwitchToTab0…7=alt+1…8；Terminal.SwitchToLastTab=alt+9
+  - 配置：分屏与窗格 — Terminal.SplitPaneRight=alt+v；Terminal.SplitPaneDown=alt+s；Terminal.ClosePane=alt+q；Terminal.TogglePaneZoom=alt+z；关闭标签 alt+x（actions 里定义 closeTab，id 为 User.closeTab.0）
+  - 配置：焦点与窗格大小 — Terminal.MoveFocusLeft / Right=alt+h / alt+l；Terminal.MoveFocusUp / Down=ctrl+alt+k / ctrl+alt+j；Terminal.ResizePaneLeft / Right / Up / Down=alt+shift+h / l / k / j
+  - 配置：编辑与显示 — Terminal.CopyToClipboard=ctrl+c；Terminal.PasteFromClipboard=ctrl+v；Terminal.ToggleMarkMode=alt+m；Terminal.ToggleFullscreen=alt+enter；Terminal.IncreaseFontSize=ctrl+plus；Terminal.DecreaseFontSize=ctrl+minus
+  - 配置：标签栏颜色 — theme=dark-dim；themes 里 tab.background=#3A3A3AFF、tab.unfocusedBackground=#262626FF、tabRow.background=#101010FF、tabRow.unfocusedBackground=#1C1C1CFF、window.applicationTheme=dark
+  - 配置：窗口与外观 — tabWidthMode=equal；initialCols=120；initialRows=30；firstWindowPreference=persistedWindowLayout；profiles.defaults：colorScheme=One Half Dark、cursorShape=bar、opacity=92、useAcrylic=true
+  - 方式：改 settings.json 的 keybindings、actions、themes、profiles；改前先复制一份 settings.json.bak-日期
+  - 说明：本机是免安装解压版 1.24.10921.0（C:\frank\tools\terminal-1.24.10921.0），配置在 %LOCALAPPDATA%\Microsoft\Windows Terminal\settings.json；winget / MSIX 版的配置在 %LOCALAPPDATA%\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json
+  - 验收：打开 Windows Terminal，alt+c 新建标签、alt+v / alt+s 分屏、alt+1–9 切换标签、alt+x 关闭标签生效，标签栏底色为 #101010
+- [x] 安装并配置 pi Agent（CLI 与模型连接）
+  - 安装：pi Agent（npm install -g @earendil-works/pi-coding-agent；GitHub: https://github.com/earendil-works/pi）
+  - 配置：~/.pi/agent/models.json 增加 provider new-api（api=openai-completions；baseUrl=http://localhost:3000/v1；apiKey 用环境变量引用，不写明文；模型 id sohu-deepseek-flash）
+  - 配置：~/.pi/agent/settings.json 设 defaultProvider=new-api、defaultModel=sohu-deepseek-flash、shellPath=C:\Program Files\Git\usr\bin\bash.exe
+  - 现状：本机已装 1.7.0；默认 provider new-api（本机 new-api 网关）、模型 sohu-deepseek-flash、主题 ameno-cyberdyne-soft
+  - 方式：先 pi --version、pi --list-models 只读检查；models.json 保存为 UTF-8 无 BOM；已装则只补配置
+  - 说明：换网关时改 models.json 里的 baseUrl 与模型 id
+  - 验收：pi --list-models 列出模型，pi 能以默认模型启动会话
+- [x] 安装 psmux 主题并配置当前主题
+  - 安装：psmux 主题插件 10 款（GitHub: https://github.com/psmux/psmux-plugins，目录 psmux-theme-tokyonight / onedark / gruvbox / nord / dracula / everforest / kanagawa / rosepine / warm-burnout / catppuccin）
+  - 方式：git clone psmux-plugins 后把各 psmux-theme-* 目录复制到 ~/.psmux/plugins/；或装插件管理器 ppm（psmux-plugins/ppm）后按 Prefix+I
+  - 配置：~/.psmux.conf 用 set -g @plugin 'psmux-plugins/psmux-theme-warm-burnout' 选当前主题；换主题只改这一行
+  - 配置：改完在会话里执行 psmux source-file ~/.psmux.conf 立即生效，不用重启
+  - 现状：本机 10 款主题已在 ~/.psmux/plugins/，当前主题 warm-burnout
+  - 说明：本机另有主题轮换脚本 C:\frank\tools\psmux-theme-cycle.ps1（Prefix+t / Prefix+T），新机器需另行准备
+  - 验收：psmux show-options -g 能读到 @plugin，状态栏与窗格边框按主题配色显示
+- [x] 为 Claude Code 安装 Doop MCP
+  - 安装：Doop MCP（用户级；claude mcp add --scope user --transport http doop http://localhost:4300/mcp）
+  - 配置：装完在 Claude Code 里运行 /mcp，选 doop，在浏览器里完成授权
+  - 现状：本机已在用户级配置 doop（http://localhost:4300/mcp），claude mcp list 显示已连接；服务由 C:\frank\develop\tools\doop 的 Vite 开发服务器提供（端口 4300）
+  - 说明：用官方托管版时把地址换成 https://doop.design/mcp（GitHub: https://github.com/kgoedecke/doop）
+  - 方式：先 claude mcp list 只读检查，已配置则跳过
+  - 验收：claude mcp list 中 doop 显示 Connected
+- [x] 安装自研桌面应用：Pulse、Four Symbols
+  - 安装：Pulse（硬件监控小工具；GitHub: https://github.com/mrwangyu2/pulse-monitor/releases/latest，下载 Pulse-*-win64.zip）
+  - 方式：Pulse 解压到 C:\frank\tools\pulse\（Pulse.exe 与 LibreHardwareMonitor\ 并排），运行 Pulse.exe，不需要装 Python；LibreHardwareMonitor 首次启动会弹 UAC
+  - 说明：Pulse 的 GPU 数据依赖 nvidia-smi（随 NVIDIA 驱动）；不写开机自启，需要时再加 Run 键 Pulse = Pulse.exe --tray
+  - 安装：Four Symbols（四象限任务管理器；源码 C:\frank\develop\four_symbols，运行 build.cmd 生成 dist\FourSymbols.exe，或直接复制该 exe）
+  - 说明：Four Symbols 的 GitHub 仓库 mrwangyu2/four-symbols 当前访问不到（404），没有可下载的发布包；数据在 %APPDATA%\TaskMatrix
+  - 现状：本机 Pulse 在 C:\frank\develop\pulse\dist\Pulse.exe；Four Symbols 源码在 C:\frank\develop\four_symbols，dist\FourSymbols.exe 已打包
+  - 验收：Pulse 托盘图标悬停弹出监控面板；FourSymbols.exe 能启动并进托盘
+- [ ] 安装 VoiceHub（本机已装 0.7.0；下载地址待确认）
+  - 现状：装在 %LOCALAPPDATA%\VoiceHub\voicehub-app.exe，厂商 soundbridge，本地语音转写
+  - 说明：网上没找到与本机这一版对应的官方下载地址，确认后补上并勾选
+- [ ] 安装企业微信（本机未安装，按需勾选）
+
+## 系统优化
+- [x] 关闭休眠与快速启动（当前均开启）
+  - 设置：powercfg /h off；HiberbootEnabled=0
+  - 验收：powercfg /a 不再列出休眠与快速启动
+- [x] 关闭遥测、广告 ID 与活动历史
+  - 设置：AllowTelemetry=0；AdvertisingInfo\Enabled=0；关闭活动历史
+  - 验收：对应注册表值生效，修改前先导出备份
+- [x] 禁用不必要的后台服务（8 项；参考 win10-optimize）
+  - 停用：DiagTrack（Connected User Experiences and Telemetry）
+  - 停用：dmwappushservice（WAP 推送消息路由服务）
+  - 停用：WSearch（Windows Search；停用后仅剩文件名匹配）
+  - 停用：SysMain（Superfetch 预读服务）
+  - 停用：Spooler（Print Spooler；需要打印时临时启动）
+  - 停用：WbioSrvc（Windows Biometric Service；生物识别登录前启用）
+  - 停用：RemoteRegistry（Remote Registry 远程注册表）
+  - 停用：PcaSvc（Program Compatibility Assistant）
+  - 方式：sc stop <服务名>；sc config <服务名> start= disabled（管理员）
+  - 现状：8 项服务当前均为 Disabled / Stopped，无需改动
+  - 验收：sc qc <服务名> 显示 DISABLED，Get-Service 状态为 Stopped
+- [x] 禁用兼容性遥测评估（参考 win10-optimize）
+  - 设置：HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat → AITEnable=0（DWORD）
+  - 设置：同一路径 → DisableInventory=1（DWORD）
+  - 现状：两项均未设置，待写入
+  - 回滚：删除 AITEnable 与 DisableInventory 两个值
+  - 验收：注册表两项分别读取为 0 与 1
+- [x] 电源计划保持「平衡」（当前已为平衡）
+  - 设置：powercfg /setactive SCHEME_BALANCED；关闭 USB 选择性暂停
+  - 验收：powercfg /getactivescheme 返回「平衡」
+- [x] 关闭 Game DVR 与后台录制（当前 GameDVR_Enabled=1）
+  - 设置：GameDVR_Enabled=0；AppCaptureEnabled=0
+  - 验收：两项注册表值均为 0
+- [x] 启用长路径与开发者模式（当前均为 0）
+  - 设置：LongPathsEnabled=1；AllowDevelopmentWithoutDevLicense=1
+  - 验收：两项注册表值均为 1
+- [x] 开启存储感知（当前 StorageSense=0）
+  - 设置：StoragePolicy\01=1；每月自动清理临时文件与回收站
+  - 验收：设置 → 存储 → 存储感知为开启
+- [x] 调整资源管理器与任务栏
+  - 设置：显示文件扩展名与隐藏文件；任务栏按钮改为「从不合并」
+  - 验收：资源管理器可见扩展名，任务栏不再自动合并
+- [x] 放宽 Windows 更新暂停上限（参考 win10-optimize）
+  - 设置：HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings → FlightSettingsMaxPauseDays=36542（DWORD，默认 35）
+  - 说明：只放宽「暂停更新」可选天数，不改更新服务；本机已为 36542，无需改动
+  - 验收：注册表值读取为 36542
+- [x] 网络优化：解除 QoS 保留带宽并调整 TCP 自动调优（参考 win10-optimize）
+  - 设置：HKLM\SOFTWARE\Policies\Microsoft\Windows\Psched → NonBestEffortLimit=0（DWORD）
+  - 设置：netsh int tcp set global autotuninglevel=experimental（内存 ≥16 GB 选 experimental，≥4 GB 选 normal）
+  - 现状：NonBestEffortLimit=0、Auto-Tuning Level=experimental 均已生效（本机 128 GB 内存）
+  - 验收：reg query 读数为 0；netsh int tcp show global 显示对应级别
+- [ ] 将 Windows Update 改为自动（当前为手动）
+  - 设置：wuauserv 启动类型改为自动并恢复更新检查
+  - 说明：本机当前为手动，如需保持现状请勿勾选
+
+## 确认策略
+- 每次写入、卸载或修改注册表前都需要我确认
+- 先只读检查再动手；已满足或已卸载的项直接跳过，不重复操作
+- 卸载与删除前列出清单与影响范围，完成后复检并记录
+- 不卸载 BoostNet、NinjaDesktop、WireGuard、Docker、WSL、火绒安全、微信

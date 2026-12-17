@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# 运行时数据（首次启动自动创建；AI 任务清单模板见 winprep/default_tasks.md）
+data/
+
+# 本地工具与编辑器
+.claude/
+.vscode/
+.idea/
+*.log
+
+# 系统文件
+Thumbs.db
+desktop.ini
+.DS_Store

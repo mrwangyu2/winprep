@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工欲 WinPrep · Windows 工作环境配置台 · 作者：wangyuxxx@gmail.com</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <!-- 窗口标题栏 -->
+  <div class="windowbar">
+    <div class="wb-left pywebview-drag-region">
+      <span class="wb-brand"><svg viewBox="0 0 32 32"><rect class="m-bg" width="32" height="32" rx="8"></rect><path class="m-fg" d="M9 16.5l4.5 4.5L23 10" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+      <span class="wb-name">工欲 <b>WinPrep</b></span>
+      <span class="wb-sep"></span>
+      <span class="wb-sub">工欲善其事，必先利其器 · Windows 工作环境配置台</span>
+      <span class="wb-sep"></span>
+      <span class="wb-author">作者：wangyuxxx@gmail.com</span>
+    </div>
+    <div class="wb-right">
+      <span class="wb-btn" id="win-min" title="最小化"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path></svg></span>
+      <span class="wb-btn" id="win-max" title="最大化"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="5" y="5" rx="1.5"></rect></svg></span>
+      <span class="wb-btn wb-close" id="win-close" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg></span>
+    </div>
+  </div>
+
+  <div class="shell">
+    <!-- 侧栏 -->
+    <aside class="sidebar">
+      <div class="sb-machine">
+        <div class="sb-machine-top">
+          <span class="sb-machine-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"></rect><path d="M8 21h8m-4-4v4"></path></svg></span>
+          <div>
+            <div class="sb-machine-name" id="sb-hostname">PC</div>
+            <div class="sb-machine-os" id="sb-os">Windows · --</div>
+          </div>
+          <span class="sb-online" aria-hidden="true"></span>
+        </div>
+        <div class="sb-machine-tags">
+          <span class="sb-tag" id="sb-admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12l2 2l4-4"></path></svg>管理员</span>
+          <span class="sb-tag" id="sb-arch">x64</span>
+        </div>
+      </div>
+
+      <nav class="sb-nav" id="nav">
+        <button class="nav-item" data-view="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>
+          <span>首页</span>
+        </button>
+        <button class="nav-item" data-view="basic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H3m9 14H3M14 3v4m2 10v4m5-9h-9m9 7h-5m5-14h-7m-6 5v4m0-2H3"></path></svg>
+          <span>基本配置</span>
+        </button>
+        <button class="nav-item" data-view="aitasks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1l1-4z"></path></svg>
+          <span>AI 任务</span>
+        </button>
+        <button class="nav-item" data-view="agent">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="11" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path><path d="M8 16h.01M16 16h.01"></path></svg>
+          <span>执行</span>
+        </button>
+      </nav>
+
+      <div class="sb-spacer"></div>
+      <div class="sb-note">
+        <div class="sb-note-row"><span class="sb-note-dot ok"></span><span>基本配置 · 网络与 AI</span></div>
+        <div class="sb-note-row"><span class="sb-note-dot accent"></span><span>pi Agent · 其他系统任务</span></div>
+      </div>
+    </aside>
+
+    <!-- 主区域 -->
+    <div class="main">
+      <div class="topbar">
+        <div class="tb-crumb">配置台 <span class="tb-sep">/</span> <b id="crumb">首页</b></div>
+        <div class="tb-pills">
+          <span class="tb-pill amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg>开发工作站 · 标准</span>
+          <span class="tb-pill ok" id="tb-admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12l2 2l4-4"></path></svg><span id="tb-admin-text">管理员已授权</span></span>
+        </div>
+      </div>
+
+      <div class="content">
+        <!-- 01 首页 -->
+        <section class="view view-home" id="view-home">
+          <section class="hero">
+            <div>
+              <div class="eyebrow">工欲 WinPrep · 配置台</div>
+              <h1>把工作环境，<em>一次配好</em></h1>
+              <p class="hero-sub">常用设置一键验证修复；清理、装软件、系统优化，用一句话交给 AI 完成。</p>
+            </div>
+          </section>
+          <div class="panels">
+            <section class="panel">
+              <div class="panel-head">
+                <div class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73zm1 .27V12"></path><path d="M3.29 7L12 12l8.71-5M7.5 4.27l9 5.15"></path></svg>基本配置 <small>自动检查 · 可回滚</small></div>
+                <span class="panel-meta">2 个模块</span>
+              </div>
+              <p class="panel-sub">网络翻墙与 AI 开发环境的常用设置，一键检查并补齐。已经满足的项目会自动跳过。</p>
+              <div class="mods" id="home-mods"></div>
+              <div class="last" id="home-last"></div>
+              <div class="panel-note"><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12l2 2l4-4"></path></svg><span><b>先验证、后执行</b> · 已满足的步骤自动跳过，不满足的才写入，并可随时回滚</span></div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <div class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="11" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path><path d="M8 16h.01M16 16h.01"></path></svg>交给 AI <small>一句话开始</small></div>
+                <span class="panel-meta">3 类任务</span>
+              </div>
+              <p class="panel-sub">用一句话说出需求：清理系统、安装常用软件、优化设置。动手前会先征求你的同意。</p>
+              <div class="prompt">
+                <div class="prompt-label">任务目标 · 自然语言</div>
+                <textarea class="prompt-text" id="home-prompt" rows="2" spellcheck="false"></textarea>
+                <div class="prompt-foot">
+                  <div class="chips">
+                    <button class="chip" data-goal="按清单卸载预装应用，重试 BCUninstaller 失败的清理项，并精简自启动项。">卸载清理</button>
+                    <button class="chip" data-goal="按本机已装软件清单安装常用应用，配置 Windows Terminal、PowerShell 7 与开发工具链。">常用应用</button>
+                    <button class="chip" data-goal="关闭休眠、遥测与 Game DVR，启用长路径与存储感知，电源计划保持平衡。">系统优化</button>
+                  </div>
+                  <button class="btn primary sm" id="home-send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7l7 7l-7 7"></path></svg>交给 pi Agent</button>
+                </div>
+              </div>
+              <div class="caps-title"><span>可以帮你做</span><span>点击进入示例任务</span></div>
+              <div class="caps" id="home-caps"></div>
+              <div class="panel-note"><svg class="amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4m0-4h.01"></path></svg><span><b>先确认再执行</b> · 动手前先给出计划并征求同意，结果可查、随时可停</span></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- 02 基本配置 -->
+        <section class="view view-basic" id="view-basic" hidden>
+          <section class="hero">
+            <div>
+              <div class="eyebrow">基本配置 · 网络与 AI 开发环境</div>
+              <h1>网络与 AI 开发环境</h1>
+              <p class="hero-sub">网络环境以翻墙为目标：安装 BoostNet 与 Ninja Desktop 客户端，登录由你自行完成；AI 开发环境一并检查修复。</p>
+            </div>
+            <div class="hero-actions">
+              <button class="btn secondary md" id="basic-probe-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9a9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5m5 4a9 9 0 0 1-9 9a9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>重新预检全部</button>
+              <button class="btn primary md" id="basic-fix-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8l10-12h-7z"></path></svg>验证并修复</button>
+            </div>
+          </section>
+          <div class="panels">
+            <section class="panel">
+              <div class="panel-head">
+                <div class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.686 15A14.5 14.5 0 0 1 12 22a14.5 14.5 0 0 1 0-20a10 10 0 1 0 9.542 13M2 12h8.5M20 6V4a2 2 0 1 0-4 0v2"></path><rect width="8" height="5" x="14" y="6" rx="1"></rect></svg>网络环境 <small id="net-count">3 步</small></div>
+                <span class="panel-meta">MODULE 01</span>
+              </div>
+              <div class="rows" id="net-rows"></div>
+              <div class="panel-note"><svg class="amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4m0-4h.01"></path></svg><span><b>先检查再动手</b> · 只读预检，需要时自动安装并复验；客户端登录与订阅配置由你自行完成</span></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <div class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594zM20 2v4m2-2h-4"></path><circle cx="4" cy="20" r="2"></circle></svg>AI 与开发环境 <small id="ai-count">4 步</small></div>
+                <span class="panel-meta">MODULE 02</span>
+              </div>
+              <div class="rows" id="ai-rows"></div>
+              <div class="panel-note" id="ai-panel-note"><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12l2 2l4-4"></path></svg><span id="ai-note-text">检查中…</span></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- 03 pi Agent 执行 -->
+        <section class="view view-agent" id="view-agent" hidden>
+          <section class="hero" id="agent-hero-run">
+            <div>
+              <div class="eyebrow">PI AGENT · 任务执行</div>
+              <h1 id="agent-title">执行系统清理与应用安装</h1>
+              <p class="hero-sub">正在按你的要求整理系统；遇到写入或卸载时会先停下来征求你的确认。</p>
+            </div>
+            <div class="hero-status">
+              <span class="pill active" id="agent-status-pill">执行中 · 等待确认</span>
+              <button class="btn secondary md" id="agent-model-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H3m9 14H3M14 3v4m2 10v4m5-9h-9m9 7h-5m5-14h-7m-6 5v4m0-2H3"></path></svg>模型连接</button>
+              <button class="btn secondary md" id="agent-pause-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="18" x="14" y="3" rx="1"></rect><rect width="5" height="18" x="5" y="3" rx="1"></rect></svg><span id="agent-pause-label">暂停执行</span></button>
+            </div>
+          </section>
+          <section class="hero" id="agent-hero-list" hidden>
+            <div>
+              <div class="eyebrow">PI AGENT · 执行历史</div>
+              <h1>执行历史记录</h1>
+              <p class="hero-sub">每次运行的目标、计划与结果都留在这里；点开一条可回看完整时间线。</p>
+            </div>
+          </section>
+          <section class="hero" id="agent-hero-detail" hidden>
+            <div>
+              <div class="eyebrow">PI AGENT · 执行历史 · 详情</div>
+              <h1 id="history-detail-title">运行详情</h1>
+              <p class="hero-sub" id="history-detail-goal">—</p>
+            </div>
+            <div class="hero-status">
+              <span class="edit-link" id="history-back-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>返回历史记录</span>
+              <span class="pill skipped" id="history-detail-pill">含驳回</span>
+            </div>
+          </section>
+          <div class="tabs">
+            <button class="tab active" id="agent-tab-run"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>本次执行<small>当前</small></button>
+            <button class="tab" id="agent-tab-history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>历史记录<small id="agent-history-count">0 次</small></button>
+          </div>
+          <div class="tabpane" id="pane-run">
+          <div class="cols agent-cols">
+            <div class="col-main">
+              <section class="panel goal">
+                <div class="panel-head">
+                  <div class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>任务目标</div>
+                  <span class="panel-meta" id="agent-goal-meta">来自你的输入 · --:--:--</span>
+                </div>
+                <div class="goal-box" id="agent-goal-text">—</div>
+                <div class="goal-meta" id="agent-goal-sub"><span><i></i>0 个类别</span><span><i></i>0 / 0 项待执行</span><span><i></i>自动规划</span></div>
+              </section>
+              <section class="panel timeline">
+                <div class="panel-head">
+                  <div class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8M4 17l6-6l-6-6"></path></svg>执行时间线<span class="live" id="agent-live"><i></i>LIVE</span></div>
+                  <span class="panel-meta" id="agent-start-meta">pi Agent · --:--:-- 开始</span>
+                </div>
+                <div class="feed" id="agent-feed"></div>
+              </section>
+            </div>
+            <div class="col-side">
+              <section class="panel tasks">
+                <div class="panel-head">
+                  <div class="panel-title">交给 pi Agent 的任务</div>
+                  <span class="edit-link" id="agent-edit-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1l1-4z"></path></svg>编辑任务</span>
+                </div>
+                <ul class="tasklist" id="agent-tasks"></ul>
+              </section>
+              <section class="panel confirm">
+                <div class="panel-head">
+                  <div class="panel-title">需要你的确认</div>
+                  <span class="panel-meta" id="agent-confirm-meta">WAITING</span>
+                </div>
+                <div id="agent-confirm-slot"></div>
+                <div class="panel-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12l2 2l4-4"></path></svg><span><b>确认后执行</b> · 你允许之前不会写入系统</span></div>
+              </section>
+            </div>
+          </div>
+          </div>
+          <div class="tabpane" id="pane-history" hidden>
+            <section class="panel runs" id="history-list" hidden>
+              <div class="runs-head">
+                <div class="runs-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>运行记录 <small>RUNS</small></div>
+                <div class="runs-tools">
+                  <div class="filters" id="history-filters"></div>
+                  <span class="runs-meta" id="history-meta">共 0 条</span>
+                </div>
+              </div>
+              <div class="runs-cols"><span>开始时间</span><span>任务目标 · 类别结果</span><span>结果</span><span></span></div>
+              <div class="runs-list" id="history-rows"></div>
+            </section>
+            <div class="cols agent-cols" id="history-detail" hidden>
+              <div class="col-main">
+                <section class="panel timeline">
+                  <div class="panel-head">
+                    <div class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8M4 17l6-6l-6-6"></path></svg>执行时间线</div>
+                    <span class="panel-meta" id="history-timeline-meta">—</span>
+                  </div>
+                  <div class="feed" id="history-feed"></div>
+                </section>
+              </div>
+              <div class="col-side">
+                <section class="panel tasks">
+                  <div class="panel-head">
+                    <div class="panel-title">任务状态</div>
+                    <span class="panel-meta" id="history-tasks-meta">—</span>
+                  </div>
+                  <ul class="tasklist" id="history-tasks"></ul>
+                </section>
+                <section class="panel info">
+                  <div class="panel-head">
+                    <div class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4m0-4h.01"></path></svg>记录信息</div>
+                    <span class="panel-meta">只读</span>
+                  </div>
+                  <div id="history-info"></div>
+                </section>
+              </div>
+            </div>
+            <section class="panel empty" id="history-empty" hidden>
+              <div class="empty-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg></div>
+              <div class="empty-title">还没有执行记录</div>
+              <p class="empty-desc">在首页用一句话下达目标，或在「AI 任务」保存清单后开始执行。每次运行的时间线与结果都会留在这里。</p>
+              <div class="empty-actions">
+                <button class="btn primary md" id="history-go-home">去首页下达目标</button>
+                <button class="btn secondary md" id="history-go-run">查看本次执行</button>
+              </div>
+            </section>
+            <div class="foot" id="history-foot">
+              <div class="foot-note" id="history-foot-note"></div>
+              <div class="foot-actions" id="history-foot-actions"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 04 AI 任务（Markdown 编辑） -->
+        <section class="view view-ai" id="view-aitasks" hidden>
+          <section class="hero" id="ai-hero-tasks">
+            <div>
+              <div class="eyebrow">AI 任务 · 任务清单</div>
+              <h1>用 Markdown 编辑 AI 任务清单</h1>
+              <p class="hero-sub">直接修改下面的清单文件（winprep-agent-tasks.md），保存后 AI 会按新内容执行。</p>
+            </div>
+            <div class="hero-status">
+              <span class="pill active" id="ai-dirty-pill" hidden>有未保存修改</span>
+            </div>
+          </section>
+          <section class="hero" id="ai-hero-model" hidden>
+            <div>
+              <div class="eyebrow">AI 任务 · 模型连接</div>
+              <h1>模型连接参数</h1>
+              <p class="hero-sub">设置 pi Agent 调用模型时使用的 Base URL、API Key 与 api-name，修改后点击保存立即生效。</p>
+            </div>
+            <div class="hero-status">
+              <span class="pill ok" id="model-conn-pill" hidden>连接正常</span>
+            </div>
+          </section>
+          <div class="tabs">
+            <button class="tab active" id="ai-tab-tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8m8 4H8m2-8H8"></path></svg>任务清单<small>Markdown</small></button>
+            <button class="tab" id="ai-tab-model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"></path><path d="M9 8V2"></path><path d="M15 8V2"></path><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"></path></svg>模型连接<small>Base URL · Key · api-name</small></button>
+          </div>
+          <div class="tabpane" id="pane-tasks">
+          <div class="cols ai-cols">
+            <section class="panel editor">
+              <div class="ed-top">
+                <div class="ed-file">
+                  <span class="ed-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8m8 4H8m2-8H8"></path></svg></span>
+                  <span class="ed-name">winprep-agent-tasks.md</span>
+                  <span class="ed-badge">Markdown</span>
+                </div>
+                <span class="ed-state" id="ai-file-state"><span class="ed-dot"></span>未保存</span>
+              </div>
+              <div class="ed-area">
+                <div class="ed-gutter"><div class="ed-gutter-inner" id="ed-gutter-inner"></div></div>
+                <div class="ed-main">
+                  <pre class="ed-hl" aria-hidden="true"><code class="ed-hl-inner" id="ed-hl-inner"></code></pre>
+                  <textarea class="ed-input" id="ed-input" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off"></textarea>
+                </div>
+              </div>
+              <div class="ed-foot"><span id="ai-file-meta">UTF-8 · Markdown</span><span id="ai-file-stats">解析：—</span></div>
+            </section>
+            <div class="col-side">
+              <section class="panel parse">
+                <div class="panel-head">
+                  <div class="panel-title">解析结果 <small>PARSED</small></div>
+                  <span class="panel-meta">实时</span>
+                </div>
+                <div class="p-row"><span>格式检查</span><b class="ok" id="ps-check">格式有效</b></div>
+                <div class="p-row"><span>类别</span><b id="ps-cat">0 个</b></div>
+                <div class="p-row"><span>包含任务</span><b id="ps-sel">0 项</b></div>
+                <div class="p-row"><span>已排除</span><b id="ps-exc">0 项</b></div>
+                <div class="p-sep"></div>
+                <div id="ps-cats"></div>
+              </section>
+              <section class="panel syntax">
+                <div class="panel-head">
+                  <div class="panel-title">Markdown 语法 <small>SYNTAX</small></div>
+                  <span class="panel-meta">.md</span>
+                </div>
+                <div class="syntax-rows">
+                  <div class="syn-row"><code>## 类别名</code><span>新建一个任务类别</span></div>
+                  <div class="syn-row"><code>- [x] 任务</code><span>包含，AI 会执行</span></div>
+                  <div class="syn-row"><code>- [ ] 任务</code><span>排除，不执行</span></div>
+                  <div class="syn-row"><code>  - 子项</code><span>缩进写方式或参数</span></div>
+                  <div class="syn-row"><code>&gt; 引用</code><span>补充说明</span></div>
+                </div>
+                <div class="panel-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4m0-4h.01"></path></svg><span>可直接粘贴，或从外部编辑器同步 <b>.md</b> 文件</span></div>
+              </section>
+            </div>
+          </div>
+          <div class="foot">
+            <div class="foot-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12l2 2l4-4"></path></svg><span><b>保存后才会生效</b> · 不会立即执行；AI 会按新清单重新安排，并在动手前再次请你确认</span></div>
+            <div class="foot-actions">
+              <button class="btn ghost md" id="ai-cancel-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>取消</button>
+              <button class="btn primary md" id="ai-save-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>保存并重新规划</button>
+            </div>
+          </div>
+          </div>
+          <div class="tabpane" id="pane-model" hidden>
+            <div class="cols model-cols">
+              <section class="panel">
+                <div class="panel-head">
+                  <div class="panel-title">连接参数 <small>MODEL API</small></div>
+                  <span class="panel-meta">仅保存在本机</span>
+                </div>
+                <div class="form">
+                  <label class="field">
+                    <span class="field-label">Base URL</span>
+                    <input class="field-input" id="model-base-url" type="text" spellcheck="false" autocomplete="off" placeholder="https://api.ai.sohuno.com">
+                  </label>
+                  <div class="field">
+                    <span class="field-label">API Key</span>
+                    <div class="field-box">
+                      <input id="model-api-key" type="password" spellcheck="false" autocomplete="off" placeholder="填写 API Key">
+                      <span class="field-eye" id="model-eye" title="显示 / 隐藏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg></span>
+                    </div>
+                    <span class="field-hint">默认显示掩码；点击右侧眼睛可查看，或替换为你自己的 Key</span>
+                  </div>
+                  <label class="field">
+                    <span class="field-label">api-name</span>
+                    <input class="field-input mono" id="model-api-name" type="text" spellcheck="false" autocomplete="off" placeholder="deepseek-flash">
+                  </label>
+                </div>
+                <div class="panel-note">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12l2 2l4-4"></path></svg>
+                  <span><b>仅保存在本机</b> · 这些参数只用于 pi Agent 调用模型接口，不会写入其它位置</span>
+                </div>
+              </section>
+              <section class="panel">
+                <div class="panel-head">
+                  <div class="panel-title">配置预览 <small>PREVIEW</small></div>
+                  <span class="panel-meta">修改即生效</span>
+                </div>
+                <div class="pv-rows">
+                  <div class="pv-row"><span class="pv-k">Base URL</span><span class="pv-v"><code id="pv-base-url">—</code></span></div>
+                  <div class="pv-row"><span class="pv-k">api-name</span><span class="pv-v"><code id="pv-api-name">—</code></span></div>
+                  <div class="pv-row"><span class="pv-k">API Key</span><span class="pv-v masked" id="pv-api-key">—</span></div>
+                  <div class="pv-row"><span class="pv-k">接口格式</span><span class="pv-v">OpenAI 兼容 · Chat Completions</span></div>
+                </div>
+                <div class="test-box neutral" id="model-test-box">
+                  <span class="test-ic" id="model-test-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg></span>
+                  <div class="test-text">
+                    <div class="test-t" id="model-test-title">尚未测试</div>
+                    <div class="test-d" id="model-test-desc">点击「测试连接」验证接口是否可用</div>
+                  </div>
+                  <button class="btn secondary sm" id="model-retest-btn">重新测试</button>
+                </div>
+                <div class="def-head">内置默认值 · DEFAULTS</div>
+                <div class="defs">
+                  <div class="def-row"><span>Base URL</span><b id="def-base-url">—</b></div>
+                  <div class="def-row"><span>API Key</span><b id="def-api-key">—</b></div>
+                  <div class="def-row"><span>api-name</span><b id="def-api-name">—</b></div>
+                </div>
+                <div class="panel-note">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4m0-4h.01"></path></svg>
+                  <span><b>切换模型</b> · 只需修改 api-name（例如 deepseek-chat、gpt-4o-mini 等，以服务端支持为准），Base URL 与 Key 保持不变</span>
+                </div>
+              </section>
+            </div>
+            <div class="foot">
+              <div class="foot-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12l2 2l4-4"></path></svg><span><b>保存后生效</b> · 配置仅保存在本机；接入真实 pi Agent 后按这份配置调用模型；点击「恢复默认」可还原为内置的 Base URL / API Key / api-name</span></div>
+              <div class="foot-actions">
+                <button class="btn ghost md" id="model-reset-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>恢复默认</button>
+                <button class="btn secondary md" id="model-test-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>测试连接</button>
+                <button class="btn primary md" id="model-save-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>保存配置</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
