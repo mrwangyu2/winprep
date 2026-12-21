@@ -174,6 +174,7 @@ function stoppedCardHtml(snap) {
 function skeletonHtml(cur, total, rerun) {
   return (
     '<section class="sc">' +
+    '<div class="sc-body">' +
     '<div class="sc-head"><span class="sc-step">' +
     esc(rerun && cur.skipped_before ? "重新执行" : "第 " + cur.index + " 项") +
     '</span><span class="sc-total">共 ' + total + " 项 · " + esc(cur.category) + "</span></div>" +
@@ -186,9 +187,11 @@ function skeletonHtml(cur, total, rerun) {
     '<span class="xl-right"><button class="xl-copy" id="tc-copy" data-act="copy-log" ' +
     'title="复制全部执行信息">复制</button>' +
     '<span class="xl-live" id="tc-live"><span class="xl-dot"></span><span id="tc-live-text"></span></span></span></div>' +
-    '<div class="xl-lines" id="tc-lines"></div><div class="xl-foot" id="tc-foot"></div>' +
+    '<div class="xl-lines" id="tc-lines"></div>' +
     "</div></div>" +
     '<div class="sc-result" id="tc-result"></div>' +
+    "</div>" +
+    '<div class="xl-foot" id="tc-foot"></div>' +
     '<div class="sc-actions" id="tc-actions"></div>' +
     "</section>"
   );

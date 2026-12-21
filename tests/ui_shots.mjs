@@ -31,6 +31,11 @@ const STEPS = [
     wait: 400,
   },
   {
+    // 长文案下的「先检查」行：说明与结论都很长时也不应挤成一竖排
+    name: "05b-long-check",
+    eval: `(function(){var t=document.querySelector('#tc-check .chk-text'),r=document.querySelector('#tc-check .chk-res');t.textContent='这 27 个预装应用是不是都已经从当前用户下卸载干净，包括小娜、天气、画图、计算器等全部包名';r.textContent='未完成 · 当前用户下仍有 8 个包存在，需要逐个卸载并清理注册表与安装目录残留';})()`,
+  },
+  {
     name: "06-confirm",
     eval: `document.querySelector('#task-card [data-act="run-execute"]').click()`,
     waitFor: `document.querySelector('#tc-foot .cfbar')`,
@@ -167,9 +172,10 @@ async function main() {
 
     await send("Page.enable");
     await send("Runtime.enable");
+    const [vw, vh] = (process.env.WINPREP_SHOT_SIZE || "1280x800").split("x").map(Number);
     await send("Emulation.setDeviceMetricsOverride", {
-      width: 1280,
-      height: 800,
+      width: vw,
+      height: vh,
       deviceScaleFactor: 1,
       mobile: false,
     });

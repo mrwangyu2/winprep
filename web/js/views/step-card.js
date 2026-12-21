@@ -5,11 +5,13 @@ import { esc } from "../html.js";
 export function stepCardHtml({ step, total, title, lead, detail = "", result = "", actions = "", extra = "" }) {
   return (
     '<section class="sc">' +
+    '<div class="sc-body">' +
     '<div class="sc-head"><span class="sc-step">' + esc(step) + '</span><span class="sc-total">' + esc(total) + "</span></div>" +
     '<div class="sc-title">' + esc(title) + "</div>" +
     '<div class="sc-lead">' + esc(lead) + "</div>" +
     '<div class="sc-detail">' + detail + "</div>" +
     '<div class="sc-result">' + result + "</div>" +
+    "</div>" +
     '<div class="sc-actions">' + actions + "</div>" +
     extra +
     "</section>"

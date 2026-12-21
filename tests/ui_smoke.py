@@ -196,6 +196,24 @@ class Report:
             self.failures.append(name)
             print("UI_SMOKE_FAIL:", name, json.dumps(detail, ensure_ascii=True), flush=True)
 
+    def skip(self, name, reason):
+        self.data[name] = {"ok": True, "detail": {"skipped": reason}}
+        print("UI_SMOKE_SKIP:", name, reason, flush=True)
+
+
+def focus_window(title: str) -> None:
+    """把窗口提到前台并取得焦点（剪贴板 API 要求文档有焦点）。"""
+    try:
+        import ctypes
+
+        user32 = ctypes.windll.user32
+        hwnd = user32.FindWindowW(None, title)
+        if hwnd:
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+            user32.SetForegroundWindow(hwnd)
+    except Exception:
+        pass
+
 
 def drive(window, server, report: Report) -> None:
     deadline = time.time() + 15
@@ -293,6 +311,7 @@ def drive(window, server, report: Report) -> None:
         "lead:document.getElementById('tc-lead').textContent,"
         "result:document.querySelector('#tc-result .res').textContent,"
         "pauseHidden:document.getElementById('ai-exec-pause').hidden,"
+        "selectable:getComputedStyle(document.getElementById('tc-check')).userSelect,"
         "plan:document.querySelectorAll('#tc-plan .todo li').length,"
         "skip:document.querySelector('#tc-skip .skip-text').textContent,"
         "states:Array.from(document.querySelectorAll('#task-list .et')).map(function(e){return e.dataset.state;}),"
@@ -306,10 +325,25 @@ def drive(window, server, report: Report) -> None:
         and ready.get("head") == "第 3 项|共 4 项 · 乙类" and ready.get("pill") == "2 / 4 已完成"
         and ready.get("lead") == "先检查这一项是否已经完成，没完成才执行。"
         and ready.get("result") == "还没有执行 · pi Agent 只在你点「执行这一步」后才动手"
-        and ready.get("pauseHidden")
+        and ready.get("pauseHidden") and ready.get("selectable") == "text"
         and "先检查了前 2 项" in ready.get("skip", "") and ready.get("states") == ["current", "pending"]
         and ready.get("counts") == ["2 / 2", "0 / 2"] and not ready.get("errors"),
         ready,
+    )
+
+    # 4b) 长文案：「先检查」行的说明与结论都很长时，说明文字不能被挤成一竖排
+    long_text = snapshot(
+        window,
+        "(function(){var t=document.querySelector('#tc-check .chk-text'),r=document.querySelector('#tc-check .chk-res');"
+        "t.textContent='这 27 个预装应用是不是都已经从当前用户下卸载干净，包括小娜、天气、画图、计算器等全部包名';"
+        "r.textContent='未完成 · 当前用户下仍有 8 个包存在，需要逐个卸载并清理注册表与安装目录残留';"
+        "var w=t.getBoundingClientRect().width,h=document.querySelector('#tc-check .chk').getBoundingClientRect().height;"
+        "return {textWidth:Math.round(w),rowHeight:Math.round(h)};})()",
+    )
+    report.check(
+        "exec_long_text",
+        long_text.get("textWidth", 0) >= 120 and long_text.get("rowHeight", 999) <= 120,
+        long_text,
     )
 
     # 5) 执行这一步 → 等待确认（确认条在两次轮询之间不被重建）
@@ -325,6 +359,9 @@ def drive(window, server, report: Report) -> None:
         "lines:document.querySelectorAll('#tc-lines .al').length,"
         "live:document.getElementById('tc-live-text').textContent,"
         "copy:!!document.getElementById('tc-copy'),"
+        "innerHeight:window.innerHeight,"
+        "inView:(function(){var r=document.querySelector('#tc-foot [data-arg=\"1\"]').getBoundingClientRect();"
+        "return r.bottom<=window.innerHeight&&r.top>=0;})(),"
         "selectable:getComputedStyle(document.getElementById('tc-lines')).userSelect,"
         "pause:!document.getElementById('ai-exec-pause').hidden,"
         "buttons:Array.from(document.querySelectorAll('#tc-foot .cfbar button')).map(function(b){return b.textContent;}),"
@@ -337,25 +374,30 @@ def drive(window, server, report: Report) -> None:
         and not confirm.get("logHidden") and confirm.get("lines", 0) >= 3
         and confirm.get("live", "").startswith("等待确认") and confirm.get("pause") and not confirm.get("execute")
         and confirm.get("buttons") == ["允许继续", "驳回"]
-        and confirm.get("copy") and confirm.get("selectable") == "text"
+        and confirm.get("copy") and confirm.get("selectable") == "text" and confirm.get("inView")
         and confirm.get("pill") == "等待你的确认 · 2 / 4 已完成",
         confirm,
     )
 
     # 5b) 复制执行信息：点「复制」后提示已复制，按钮短暂变成「已复制」
-    click(window, "#tc-copy")
-    time.sleep(0.8)
-    copied = snapshot(
-        window,
-        "{toast:(document.querySelector('#toast-root .toast:last-child')||{}).textContent||'',"
-        "btn:document.getElementById('tc-copy').textContent,"
-        "errors:window.__winprepErrors||[]}",
-    )
-    report.check(
-        "exec_copy",
-        copied.get("toast", "").startswith("已复制") and copied.get("btn") == "已复制" and not copied.get("errors"),
-        copied,
-    )
+    focus_window("WinPrep UI Smoke")
+    time.sleep(0.3)
+    if not js(window, "document.hasFocus()"):
+        report.skip("exec_copy", "窗口没有焦点，剪贴板不可用")
+    else:
+        click(window, "#tc-copy")
+        time.sleep(0.8)
+        copied = snapshot(
+            window,
+            "{toast:(document.querySelector('#toast-root .toast:last-child')||{}).textContent||'',"
+            "btn:document.getElementById('tc-copy').textContent,"
+            "errors:window.__winprepErrors||[]}",
+        )
+        report.check(
+            "exec_copy",
+            copied.get("toast", "").startswith("已复制") and copied.get("btn") == "已复制" and not copied.get("errors"),
+            copied,
+        )
 
     # 6) 允许继续 → 正在执行（执行信息可见）→ 全部完成
     click(window, '#tc-foot [data-act="run-confirm"][data-arg="1"]')
