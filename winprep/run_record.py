@@ -1,7 +1,7 @@
 """运行记录：把一次运行整理成可存储的记录，并渲染为 Markdown。
 
 记录是纯数据（dict）。result：completed 已完成 / rejected 含驳回（有任务被跳过）/ stopped 已终止。
-任务状态见 run_state；failed_count 是执行中出现过「未通过」的任务数。
+任务状态见 run_state；failed_count 是最终未通过（未通过后跳过）的任务数，重试后完成的记在 retried_count。
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from datetime import datetime
 
-from .run_state import DONE_STATES
+from .run_state import DONE_STATES, is_final_failure, is_retried_success
 
 RESULT_COMPLETED = "completed"
 RESULT_REJECTED = "rejected"
@@ -68,14 +68,19 @@ def build_record(state, finished: datetime) -> dict:
         entries = [state.tasks[key] for key in cat["keys"]]
         done = sum(1 for e in entries if e["state"] in DONE_STATES)
         skipped = sum(1 for e in entries if e["state"] == "skipped")
-        failed = sum(1 for e in entries if e["failed_once"])
+        failed = sum(1 for e in entries if is_final_failure(e))
+        retried = sum(1 for e in entries if is_retried_success(e))
         if done == len(entries):
             cat_state = "done"
         elif skipped:
             cat_state = "skipped"
         else:
             cat_state = "pending"
-        meta = f"完成 {done} · 跳过 {skipped}" + (f" · 未通过 {failed}" if failed else "")
+        meta = f"完成 {done} · 跳过 {skipped}"
+        if failed:
+            meta += f" · 未通过 {failed}"
+        if retried:
+            meta += f" · 重试后完成 {retried}"
         categories.append(
             {
                 "title": cat["title"],
@@ -86,12 +91,17 @@ def build_record(state, finished: datetime) -> dict:
                 "done": done,
                 "skipped": skipped,
                 "failed": failed,
+                "retried": retried,
             }
         )
 
+    final_failed = counts["failed"]
+    retried_count = counts["retried"]
     summary = f"任务清单 {counts['total']} 项 · 完成 {counts['done']} · 跳过 {counts['skipped']}"
-    if counts["failed"]:
-        summary += f" · 未通过 {counts['failed']}"
+    if final_failed:
+        summary += f" · 未通过 {final_failed}"
+    if retried_count:
+        summary += f" · 重试后完成 {retried_count}"
     if status == "stopped":
         summary += " · 已终止"
 
@@ -105,7 +115,8 @@ def build_record(state, finished: datetime) -> dict:
         "summary": summary,
         "status": status,
         "result": result,
-        "failed_count": counts["failed"],
+        "failed_count": final_failed,
+        "retried_count": retried_count,
         "counts": {**counts, "categories": len(categories), "tasks": counts["total"]},
         "categories": categories,
         "tasks": tasks,

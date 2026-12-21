@@ -189,7 +189,7 @@ class TestStart(EngineCase):
         engine.start()
         self.assertTrue(wait_status(engine, "finished"))
         snap = engine.snapshot()
-        self.assertEqual(snap["result"], {"result": "completed", "failed": 0})
+        self.assertEqual(snap["result"], {"result": "completed", "failed": 0, "retried": 0})
         self.assertEqual(self.states(engine), ["done_skipped"] * 4)
         record = self.history.get(self.records()[0]["id"])
         self.assertEqual(record["counts"]["executed"], 0)
@@ -323,8 +323,12 @@ class TestFailure(EngineCase):
         self.assertEqual(self.states(engine)[0], "executed")
         record = self.history.get(self.records()[0]["id"])
         self.assertEqual(record["result"], "completed")
-        self.assertEqual(record["failed_count"], 1)
-        self.assertIn("未通过 1", record["summary"])
+        self.assertEqual(record["failed_count"], 0)
+        self.assertEqual(record["retried_count"], 1)
+        self.assertEqual(engine.snapshot()["counts"]["failed"], 0)
+        self.assertEqual(engine.snapshot()["counts"]["retried"], 1)
+        self.assertIn("重试后完成 1", record["summary"])
+        self.assertNotIn("未通过", record["summary"])
 
     def test_skip_after_failure(self):
         _, engine = self._to_failed([exec_failed()])

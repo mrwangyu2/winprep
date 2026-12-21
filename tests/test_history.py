@@ -35,7 +35,7 @@ OLD_RECORD = {
 }
 
 
-def _record(started=datetime(2026, 12, 16, 16, 20, 33), states=("done_skipped", "executed", "skipped"), failed=(False, True, False), stopped=False):
+def _record(started=datetime(2026, 12, 16, 16, 20, 33), states=("done_skipped", "executed", "skipped"), failed=(False, True, True), stopped=False):
     """构造一条时间固定的记录：三个任务分别落到给定状态。"""
     state = RunState(started.strftime("%Y%m%d%H%M%S%f"), build_plan(parse_markdown(DOC)), started)
     for key, task_state, has_failed in zip(state.order, states, failed):
@@ -70,14 +70,16 @@ class TestRunRecord(unittest.TestCase):
         self.assertEqual(record["duration_ms"], 250000)
         self.assertEqual(record["status"], "done")
         self.assertEqual(record["result"], "rejected")
-        self.assertEqual(record["summary"], "任务清单 3 项 · 完成 2 · 跳过 1 · 未通过 1")
+        # 任务二未通过后重试成功（算完成，不算未通过）；任务三未通过后被跳过（算未通过）
+        self.assertEqual(record["summary"], "任务清单 3 项 · 完成 2 · 跳过 1 · 未通过 1 · 重试后完成 1")
         self.assertEqual(record["goal"], record["summary"])
         self.assertEqual(record["failed_count"], 1)
+        self.assertEqual(record["retried_count"], 1)
         self.assertEqual([t["state"] for t in record["tasks"]], ["done_skipped", "executed", "skipped"])
-        self.assertEqual([t["failed"] for t in record["tasks"]], [False, True, False])
+        self.assertEqual([t["failed"] for t in record["tasks"]], [False, True, True])
         self.assertEqual([c["state"] for c in record["categories"]], ["done", "skipped"])
-        self.assertEqual(record["categories"][0]["meta"], "完成 2 · 跳过 0 · 未通过 1")
-        self.assertEqual(record["categories"][1]["meta"], "完成 0 · 跳过 1")
+        self.assertEqual(record["categories"][0]["meta"], "完成 2 · 跳过 0 · 重试后完成 1")
+        self.assertEqual(record["categories"][1]["meta"], "完成 0 · 跳过 1 · 未通过 1")
         self.assertEqual(record["counts"]["tasks"], 3)
         self.assertEqual(record["counts"]["categories"], 2)
         self.assertEqual(len(record["events"]), 7)  # 每个任务两行（读取任务 + 处理），外加一行「已跳过」
@@ -101,7 +103,8 @@ class TestRunRecord(unittest.TestCase):
         text = render_markdown(record)
         self.assertIn("# pi Agent 运行记录 · 2026-12-16 16:20:33", text)
         self.assertIn("| 结果 | 含驳回 · 含未通过 1 项 |", text)
-        self.assertIn("### 甲（完成 2 · 跳过 0 · 未通过 1）", text)
+        self.assertIn("### 甲（完成 2 · 跳过 0 · 重试后完成 1）", text)
+        self.assertIn("### 乙（完成 0 · 跳过 1 · 未通过 1）", text)
         self.assertIn("- 本次已完成：任务二（细节）", text)
         self.assertIn("**PLAN** 读取任务：任务一", text)
         self.assertEqual(HistoryStore.parse(text), record)
@@ -139,7 +142,7 @@ class TestHistoryStore(HistoryStoreCase):
         self.assertEqual([i["id"] for i in listing["items"]], [newer["id"], older["id"]])  # 倒序
         self.assertEqual(listing["counts"], {"all": 2, "completed": 1, "rejected": 1, "stopped": 0})
         first = listing["items"][0]
-        self.assertEqual(first["summary"], "任务清单 3 项 · 完成 2 · 跳过 1 · 未通过 1")
+        self.assertEqual(first["summary"], "任务清单 3 项 · 完成 2 · 跳过 1 · 未通过 1 · 重试后完成 1")
         self.assertEqual(first["failed_count"], 1)
         self.assertEqual(first["event_count"], 7)
         self.assertEqual(first["categories"], [{"title": "甲", "state": "done"}, {"title": "乙", "state": "skipped"}])

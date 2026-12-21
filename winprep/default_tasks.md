@@ -3,7 +3,7 @@
 > 基线：Windows 10 专业版 22H2 · 管理员 · x64 · zh-CN
 > 已装：163 个程序 · 15 个自启动项 · C 盘可用 433 GB · 用户 TEMP 约 24 GB
 > 目标：按清单清理预装应用与卸载残留，按本机已装软件恢复常用应用，并做系统优化。
-> 执行：写操作前先请我确认；已满足或已不存在的项直接跳过，每项完成后复检并记录结果。
+> 执行：写操作前先请我确认；已满足或已不存在的项直接跳过，每项完成后复检并记录结果；安装类任务如果软件已存在，先核对是否最新稳定版，不是则升级，已是最新版才跳过。
 > 保留：BoostNet、NinjaDesktop、WireGuard、Docker、WSL、火绒安全、微信。
 > 来源：系统优化项参考 win10-optimize（C:\frank\develop\win10-optimize）。
 
@@ -101,11 +101,13 @@
   - 安装：Python（winget: Python.Python.3）
   - 安装：uv（winget: astral-sh.uv）
 - [x] 安装 Rust 与编辑器：Rustup、Zed Preview
-  - 安装：Rustup（winget: Rustlang.Rustup），勾选 MSVC 工具链
-  - 安装：Zed Preview（官网 https://zed.dev）
+  - 安装：Rustup（winget: Rustlang.Rustup；或 rustup-init -y --default-toolchain stable），勾选 MSVC 工具链
+  - 说明：rustup 下载工具链可能要几分钟且没有输出，用足够长的 timeout 等待，不要中途重复安装
+  - 安装：Zed Preview（winget: ZedIndustries.Zed.Preview；官网 https://zed.dev）
 - [x] 安装容器与 WSL：Docker Desktop、WSL2 Ubuntu
-  - 安装：WSL2 + Ubuntu（最新 LTS；winget search --id Canonical.Ubuntu 选最新 LTS）
+  - 安装：WSL2 + Ubuntu（最新 LTS；winget search --id Canonical.Ubuntu 选最新 LTS；或 wsl --install -d Ubuntu）
   - 安装：Docker Desktop（winget: Docker.DockerDesktop）
+  - 说明：winget 安装 WSL / Ubuntu 可能要几分钟且没有输出，用足够长的 timeout 等待
   - 配置：WSL 默认版本为 2；在 .wslconfig 设置内存上限
 - [x] 安装系统与网络工具：火绒、RustDesk、WireGuard、AutoHotkey、PuTTY、MobaXterm、BCUninstaller
   - 安装：火绒安全软件（官网 https://www.huorong.cn）
@@ -116,6 +118,11 @@
   - 安装：MobaXterm 便携版（官网 https://mobaxterm.mobatek.net/download.html 下载 Portable edition；或 winget: Mobatek.MobaXterm 安装版）
   - 说明：MobaXterm 本机为便携版（C:\frank\tools\MobaXterm_Portable_v26.6\MobaXterm_Personal_26.6.exe），Home Edition 个人免费
   - 安装：BCUninstaller（winget: Klocman.BulkCrapUninstaller）
+- [x] 安装水杉输入法（水杉 IME）
+  - 安装：水杉输入法 Windows 版（开源 TSF 输入法；官网 https://msime.app/）
+  - 方式：从 GitHub Releases 下载最新的 MetasequoiaIME_Setup_v<版本号>.exe 运行安装（https://github.com/metasequoiaime/msime-windows/releases）；默认装到 C:\Program Files\MetasequoiaIme；已装但不是最新版时运行新安装包升级
+  - 说明：需要 Visual C++ 2015–2022 Redistributable（x64）；装完用 Win + 空格 切换，切换不到时先装 vc_redist.x64.exe
+  - 验收：卸载列表里出现「Metasequoia IME 水杉输入法」且版本为最新稳定版，MetasequoiaImeServer 进程在运行
 - [x] 安装命令行与硬件工具：jq、ripgrep、FFmpeg、GPU-Z、Ghost Downloader、图吧工具箱
   - 安装：jq（winget: jqlang.jq）
   - 安装：ripgrep（winget: BurntSushi.ripgrep.MSVC）
@@ -129,7 +136,7 @@
   - 安装：OpenSSH 服务器（系统可选功能；Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0；会开放 22 端口）
   - 安装：psmux（winget: marlocarlo.psmux；GitHub: https://github.com/psmux/psmux/releases/latest，下载 psmux-*-windows-x64.zip）
   - 现状：本机已装 Claude Code 2.1.332、OpenSSH 客户端与服务器（sshd 运行中）、psmux 3.4.0
-  - 方式：先只读检查 claude --version、ssh -V、Get-WindowsCapability -Online 中的 OpenSSH 项、psmux -V，已装则跳过
+  - 方式：先只读检查 claude --version、ssh -V、Get-WindowsCapability -Online 中的 OpenSSH 项、psmux -V；已装则核对是否最新版，不是最新版则升级
   - 说明：OpenSSH 服务器装完不自动启动，需要从其他设备登录本机时再启动 sshd
   - 验收：claude --version、ssh -V、psmux -V 均返回版本号
 - [x] 安装阅读、监控与跨机协作：ReadAny、XMeters、Mouse without Borders
@@ -159,7 +166,7 @@
   - 配置：~/.pi/agent/models.json 增加 provider new-api（api=openai-completions；baseUrl=http://localhost:3000/v1；apiKey 用环境变量引用，不写明文；模型 id sohu-deepseek-flash）
   - 配置：~/.pi/agent/settings.json 设 defaultProvider=new-api、defaultModel=sohu-deepseek-flash、shellPath=C:\Program Files\Git\usr\bin\bash.exe
   - 现状：本机已装 1.7.0；默认 provider new-api（本机 new-api 网关）、模型 sohu-deepseek-flash、主题 ameno-cyberdyne-soft
-  - 方式：先 pi --version、pi --list-models 只读检查；models.json 保存为 UTF-8 无 BOM；已装则只补配置
+  - 方式：先 pi --version、pi --list-models 只读检查；models.json 保存为 UTF-8 无 BOM；已装则核对是否最新版，不是最新版则升级，配置缺失则补配置
   - 说明：换网关时改 models.json 里的 baseUrl 与模型 id
   - 验收：pi --list-models 列出模型，pi 能以默认模型启动会话
 - [x] 安装 psmux 主题并配置当前主题
@@ -182,9 +189,9 @@
   - 方式：Pulse 解压到 C:\frank\tools\pulse\（Pulse.exe 与 LibreHardwareMonitor\ 并排），运行 Pulse.exe，不需要装 Python；LibreHardwareMonitor 首次启动会弹 UAC
   - 说明：Pulse 的 GPU 数据依赖 nvidia-smi（随 NVIDIA 驱动）；不写开机自启，需要时再加 Run 键 Pulse = Pulse.exe --tray
   - 安装：Four Symbols（四象限任务管理器；源码 C:\frank\develop\four_symbols，运行 build.cmd 生成 dist\FourSymbols.exe，或直接复制该 exe）
-  - 说明：Four Symbols 的 GitHub 仓库 mrwangyu2/four-symbols 当前访问不到（404），没有可下载的发布包；数据在 %APPDATA%\TaskMatrix
-  - 现状：本机 Pulse 在 C:\frank\develop\pulse\dist\Pulse.exe；Four Symbols 源码在 C:\frank\develop\four_symbols，dist\FourSymbols.exe 已打包
-  - 验收：Pulse 托盘图标悬停弹出监控面板；FourSymbols.exe 能启动并进托盘
+  - 说明：Four Symbols 的 GitHub 仓库 mrwangyu2/four-symbols 访问不到（404），没有可下载的发布包；源码目录 C:\frank\develop\four_symbols 不存在时跳过这一项，不要全盘搜索
+  - 现状：Pulse 曾在 C:\frank\develop\pulse\dist\Pulse.exe；Four Symbols 源码在 C:\frank\develop\four_symbols（目录已不存在时以跳过处理）
+  - 验收：Pulse 托盘图标悬停弹出监控面板；FourSymbols.exe 能启动并进托盘（Four Symbols 无安装来源时跳过并在结果里写明）
 - [ ] 安装 VoiceHub（本机已装 0.7.0；下载地址待确认）
   - 现状：装在 %LOCALAPPDATA%\VoiceHub\voicehub-app.exe，厂商 soundbridge，本地语音转写
   - 说明：网上没找到与本机这一版对应的官方下载地址，确认后补上并勾选

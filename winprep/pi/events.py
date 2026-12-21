@@ -9,6 +9,21 @@ import json
 import re
 
 MAX_LINE = 160
+_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# 一个带引号的字符串（PowerShell 单引号里用 '' 转义，双引号里用 "" 转义）
+_QUOTED = r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\""
+_ANY_QUOTED = re.compile(_QUOTED, re.S)
+# 明确是数据的引号：Select-String -Pattern / Get-ChildItem -Path / reg /f 这类参数的取值
+_DATA_ARG_RE = re.compile(
+    r"(?ix)((?:^|[|;&\n(]\s*|\s)"
+    r"(?:-(?:pattern|path|literalpath|filter|include|exclude|name|property|value)\b|/f\b|/d\b)\s+)"
+    r"(?:" + _QUOTED + r")"
+)
+# echo / Write-Output / Write-Host 的整段参数都是数据（引号里可以有 ; 等分隔符）
+_ECHO_CMD_RE = re.compile(
+    r"(?ix)(?:^|[|;&\n(]\s*)(?:echo|write-output|write-host|write-verbose|write-debug|printf)\b"
+    r"(?:[^|;&\n'\"]|" + _QUOTED + r")*"
+)
 TAGS = ("只读", "需要管理员", "需要联网", "自动复检")
 
 _PHASE_START = {
@@ -43,7 +58,8 @@ _MUTATING_CMD = re.compile(
 
 
 def truncate(text, limit: int = MAX_LINE) -> str:
-    text = " ".join(str(text or "").split())
+    # 去掉 NUL 等控制字符（UTF-16 输出、乱码里常见），时间线才干净
+    text = " ".join(_CONTROL_RE.sub("", str(text or "")).split())
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
@@ -115,6 +131,17 @@ def describe_args(tool: str, args: dict) -> str:
     return f"{tool} {json.dumps(args, ensure_ascii=False)}" if args else str(tool or "")
 
 
+def _mask_data_quotes(command: str) -> str:
+    """把「明显是数据」的引号内容换成 X，其余引号原样保留。
+
+    这样 `Select-String -Pattern "pi-coding-agent"` 这类只读查询不会误报；
+    而藏在引号里的写命令（`cmd /c "del x"`、`bash -c "rm x"`、`powershell -Command "Remove-Item x"`、
+    `& "Remove-Item" x`）仍然能被识别。
+    """
+    masked = _DATA_ARG_RE.sub(lambda m: m.group(1) + "X", command)
+    return _ECHO_CMD_RE.sub(lambda m: _ANY_QUOTED.sub("X", m.group(0)), masked)
+
+
 def looks_mutating(tool: str, args: dict) -> str | None:
     """只读检查阶段用来识别写操作；命中时返回触发的那段命令，否则返回 None。"""
     name = str(tool or "").lower()
@@ -122,7 +149,8 @@ def looks_mutating(tool: str, args: dict) -> str | None:
         return f"{tool} {describe_args(tool, args)}"
     if name in ("bash", "powershell"):
         command = str((args or {}).get("command") or "")
-        match = _MUTATING_CMD.search(command)
+        # 只忽略数据位置上的引号（-Pattern / -Path / echo 等），命令本身照常检查
+        match = _MUTATING_CMD.search(_mask_data_quotes(command))
         if match:
             return command
     return None

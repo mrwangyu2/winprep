@@ -18,7 +18,7 @@ from .run_record import build_record
 from .run_state import RunState
 from .task_plan import PlanError, load_plan
 
-_IDLE_COUNTS = {"total": 0, "done": 0, "skipped": 0, "failed": 0, "pending": 0, "executed": 0}
+_IDLE_COUNTS = {"total": 0, "done": 0, "skipped": 0, "failed": 0, "retried": 0, "pending": 0, "executed": 0}
 
 
 class RunEngine:

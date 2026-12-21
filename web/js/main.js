@@ -39,6 +39,12 @@ export async function init() {
     state.tasksPath = boot.tasks_path || "";
     applyMachineInfo(state.machine);
     applyPiStatus(state.setup);
+    // 标题与版本号都由后端拼好（winprep.app_title / version_label），前端不重复维护
+    if (boot.version_label) {
+      const verEl = $("#wb-ver");
+      if (verEl) verEl.textContent = boot.version_label;
+    }
+    if (boot.title) document.title = boot.title;
 
     setStage("bind");
     registerViews();

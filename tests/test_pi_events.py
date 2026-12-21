@@ -165,6 +165,12 @@ class TestParseResult(unittest.TestCase):
 
 
 class TestHelpers(unittest.TestCase):
+    def test_truncate_strips_control_characters(self):
+        from winprep.pi.events import truncate
+
+        self.assertEqual(truncate("B\x00C\x00U\x00-\x00console"), "BCU-console")
+        self.assertEqual(truncate("ok\x1b[0m\r\nnext"), "ok[0m next")
+
     def test_extract_json_handles_braces_in_strings(self):
         obj = extract_json('前缀 {"summary":"包含 } 的大括号","ok":true} 后缀')
         self.assertEqual(obj["summary"], "包含 } 的大括号")
@@ -185,6 +191,11 @@ class TestHelpers(unittest.TestCase):
             "Get-ItemProperty 'HKCU:\\Environment' | Select-Object AI_API_KEY",
             "Get-ChildItem -Path C:\\ -Filter *.tmp -Recurse | Measure-Object",
             "Get-Location",
+            # 引号里的搜索词 / 文字不是命令本身
+            "npm ls -g --depth=0 2>&1 | Select-String -Pattern \"pi-coding-agent\"",
+            "Get-ChildItem | Select-String -Pattern 'Remove-Item|Set-Content'",
+            "Write-Output 'rm foo.txt; del bar'",
+            "reg query HKLM\\SOFTWARE /f \"install-x\" /s",
         ):
             self.assertIsNone(looks_mutating("powershell", {"command": command}), command)
 
@@ -203,6 +214,21 @@ class TestHelpers(unittest.TestCase):
             "Set-ItemProperty -Path HKLM:\\SOFTWARE -Name X -Value 1",
             "New-Item -ItemType Directory C:\\x",
             "curl https://x -o y.zip",
+        ):
+            self.assertIsNotNone(looks_mutating("powershell", {"command": command}), command)
+
+    def test_quoted_command_names_still_caught_when_executed(self):
+        self.assertIsNotNone(looks_mutating("powershell", {"command": 'Remove-Item "C:\\temp\\x.txt"'}))
+        self.assertIsNotNone(looks_mutating("powershell", {"command": "rm 'x.txt'"}))
+        self.assertIsNotNone(looks_mutating("powershell", {"command": "echo 'hi'; npm install -g pnpm"}))
+
+    def test_write_commands_hidden_in_quotes_are_still_caught(self):
+        for command in (
+            'cmd /c "del C:\\temp\\x.txt"',
+            'bash -c "rm -rf /tmp/x"',
+            'powershell -Command "Remove-Item x"',
+            '& "Remove-Item" x',
+            'cmd /c "reg add HKCU\\Software /v X /d 1 /f"',
         ):
             self.assertIsNotNone(looks_mutating("powershell", {"command": command}), command)
 

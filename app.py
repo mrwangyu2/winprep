@@ -25,13 +25,14 @@ from typing import NamedTuple
 
 import webview
 
+from winprep import app_title
 from winprep.api import Api, rpc_handlers
 from winprep.diagnostics import FrontendReadyTracker
 from winprep.http_api import ApiRouter, WinPrepHandler, WinPrepServer
 from winprep.smoke import SmokeRunner
 from winprep.window_control import WindowController
 
-APP_TITLE = "工欲 WinPrep · Windows 工作环境配置台 · 作者：wangyuxxx@gmail.com"
+APP_TITLE = app_title()
 
 
 class LocalServer(NamedTuple):

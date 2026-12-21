@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app import create_server  # noqa: E402
+from winprep import __version__  # noqa: E402
 from winprep.api import Api  # noqa: E402
 
 TASKS_MD = """# 冒烟清单
@@ -231,6 +232,7 @@ def drive(window, server, report: Report) -> None:
         "steps:document.querySelectorAll('#setup-stepper .ss').length,"
         "card:!!document.querySelector('#setup-card .sc'),"
         "pill:document.getElementById('setup-pill').textContent,"
+        "ver:document.getElementById('wb-ver').textContent,"
         "pi:document.getElementById('sb-pi-label').textContent,"
         "head:document.querySelector('#setup-card .sc-step').textContent+'|'+document.querySelector('#setup-card .sc-total').textContent,"
         "note:document.getElementById('setup-note').textContent,"
@@ -241,6 +243,7 @@ def drive(window, server, report: Report) -> None:
         "setup",
         setup.get("crumb") == "基础配置" and setup.get("nav") == 2 and setup.get("steps") == 3
         and setup.get("card") and not setup.get("errors")
+        and setup.get("ver") == "v" + __version__
         and setup.get("head", "").endswith("共 3 步")
         and setup.get("note", "").startswith("可以放心重复执行")
         and setup.get("foot", "").startswith("全程先检查再动手"),

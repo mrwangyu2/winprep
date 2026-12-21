@@ -157,7 +157,7 @@ tests/                    后端单元测试（unittest）、前后端一致性�
 
 ## 默认任务清单（以本机为基线，按 AI 提示词写法）
 
-`data/winprep-agent-tasks.md` 直接作为 pi Agent 的任务清单，默认内容按本机盘点结果与 BCUninstaller 记录编写（共 250 行 · 3 个类别 · 38 项任务，其中 35 项执行、3 项排除）。每个任务用 `卸载：/ 安装：/ 停用：/ 清理：/ 配置：/ 设置：/ 方式：/ 说明：/ 验收：` 子项写清具体对象、命令与验收标准；安装项不写版本号，默认安装最新版：
+`data/winprep-agent-tasks.md` 直接作为 pi Agent 的任务清单，默认内容按本机盘点结果与 BCUninstaller 记录编写（共 257 行 · 3 个类别 · 39 项任务，其中 36 项执行、3 项排除）。每个任务用 `卸载：/ 安装：/ 停用：/ 清理：/ 配置：/ 设置：/ 方式：/ 说明：/ 验收：` 子项写清具体对象、命令与验收标准；安装项不写版本号，默认安装最新版（软件已存在时会先核对是否是最新稳定版，不是则按升级处理）：
 
 - **基线**：Windows 10 专业版 22H2 · 管理员 · x64 · zh-CN；已装程序 163 项、自启动项 15 项、C 盘可用 433 GB、用户 TEMP 约 24 GB
 - **卸载清单来源**：BCUninstaller 记录（`BCUninstaller.log`、`InfoCache.xml`）与本机现状（`Get-AppxPackage`、BCU 应用列表）核对，共 39 个包、均原为系统预装且当前用户下已不存在：
@@ -167,7 +167,7 @@ tests/                    后端单元测试（unittest）、前后端一致性�
   - BCU 日志失败项：jq 1.8.2（winget 缺失，仍在 WinGet Packages）、AWSCLIV2（卸载失败，目录已不存在）、Subscribed content（报错 59）、Decreased Wallpaper quality（报错 59）→ 单列「重试 BCUninstaller 日志中的失败项」
   - 其余清理：Edge / Chrome 自动更新任务与 GoogleUpdater 缓存；自启动项（停用 eM Client、Pulse 温度传感器、GhostDownloader、Chrome、Edge，清理失效的 eM Client / Netbird / Pulse 的 Run 键，保留 uTools、Docker Desktop、NinjaDesktop、RustDesk Tray、new-api.lnk、start-dsh.vbs 与系统托盘）；禁用 PlatformExperiencesHelper_* 三项计划任务并确认 DiagTrack 停用；清理用户 TEMP 约 24 GB 与缓存
 - **卸载清理（8 项）**：卸载预装应用（27 项）；卸载应用商店与 Xbox 组件（9 项）；卸载预装系统扩展（3 项）；重试 BCU 日志失败项；移除浏览器更新任务与残留；精简自启动项；禁用遥测类计划任务；清理临时文件与缓存
-- **常用应用及配置（18 项，16 项执行 / 2 项排除）**：安装清单取自本机已装软件（BCU 应用列表 + 注册表核对），共 11 组 39 款安装，外加 4 项终端与 AI 代理配置和 1 组自研桌面应用，子项写清 winget id / 官网 / GitHub Releases 下载地址或配置命令：
+- **常用应用及配置（19 项，17 项执行 / 2 项排除）**：安装清单取自本机已装软件（BCU 应用列表 + 注册表核对），共 11 组 39 款安装，外加 4 项终端与 AI 代理配置和 1 组自研桌面应用，子项写清 winget id / 官网 / GitHub Releases 下载地址或配置命令：
   - 终端：App Installer（winget）、Windows Terminal、PowerShell；浏览器与通讯：Chrome、微信、Betterbird；笔记与效率：Obsidian、为知笔记、uTools；开发工具：VS Code、Git、Node、pnpm、Python、uv；Rust 与编辑器：Rustup、Zed Preview；容器与 WSL：WSL2 Ubuntu（最新 LTS）、Docker Desktop；系统与网络：火绒、RustDesk、WireGuard、AutoHotkey、PuTTY、MobaXterm、BCUninstaller；命令行与硬件：jq、ripgrep、FFmpeg、GPU-Z、Ghost Downloader、图吧工具箱
   - 配置：VS Code 扩展与设置同步、Git 身份 `mrwangyu2` 与当前邮箱、7-Zip 写入 PATH
   - AI 编程与终端增强：Claude Code CLI（winget: Anthropic.ClaudeCode / npm）、OpenSSH 客户端与服务器（系统可选功能）、psmux（winget: marlocarlo.psmux）
@@ -191,6 +191,7 @@ tests/                    后端单元测试（unittest）、前后端一致性�
 1. **先检查**（只读）：按清单里该项的「验收：」判断是否已经完成。
    - 已完成 → 标为「已完成 · 跳过」，自动检查下一项。
    - 未完成（或检查结果无法解析）→ 停下来，等你点「执行这一步」或「跳过这一步」。
+   - **安装类任务**：目标软件已经存在时，还会核对已装版本和最新稳定版（软件自带 `--version`、注册表、`winget show`、GitHub Releases、官网）；已是最新版的跳过，有更新版本的判为未完成，计划里写「升级：<软件> 从 <已装版本> 到 <最新版本>」。
 2. **确认**：pi 给出的计划会改动系统，或检查结果无法解析时，再确认一次（「允许继续 / 驳回」；驳回后该项记为已跳过）。
 3. **执行**：pi 按已确认的计划执行并复检；成功记「本次已完成」，失败记「未通过」（可「重试这一步」或「跳过这一步」）。
 4. **可重复**：随时可以「重新执行」——重新执行时先逐项检查，已完成的全部跳过，只停在没完成的那一项。
@@ -200,13 +201,13 @@ tests/                    后端单元测试（unittest）、前后端一致性�
 - **看得见**：当前任务卡里的「pi Agent 执行信息」面板实时显示 pi 的每一步（读取任务 → 只读检查 → 核对结果 → 已确认 → 逐项执行的命令与结果）。面板右上角的「复制」把整段时间线复制到剪贴板，也可以用鼠标选中其中几行再复制。
 - **检查阶段只读**：检查只给 pi `read` / `ls` / `powershell`（找到 Git Bash 才加 `bash`）工具；每条命令先过写命令黑名单（`Remove-` / `Set-` / `Stop-` / `del` / `reg add` / `msiexec /x` 等），命中就杀进程并按未完成处理。
 - **执行阶段**：给 `read` / `write` / `edit` / `ls` / `powershell`；靠系统提示词约束在已确认的计划内，每条命令都进时间线。
-- **超时**：验证 90 秒、检查 180 秒、执行 1800 秒（无输出超过 45 / 90 / 300 秒也会中止）。
-- **重新执行很慢**：每项任务单独检查一次（通常 10–30 秒），35 项任务可能先花十分钟以上；自动检查期间会显示进度，可以暂停。
+- **超时**：验证 90 秒、检查 300 秒、执行 3600 秒；长时间没有任何输出超过 45 / 180 / 900 秒也会中止。安装 / 卸载类命令（winget、rustup、MSI）常常几分钟没有输出，所以执行阶段的空闲超时放宽到 15 分钟。
+- **重新执行很慢**：每项任务单独检查一次（通常 10–30 秒），36 项任务可能先花十分钟以上；自动检查期间会显示进度，可以暂停。
 
 ## 执行历史记录
 
 - **记录文件**：`data/logs/agent-<id>.md`，每次运行结束（完成 / 终止）时写入。文件是可读正文（运行信息表、任务结果、时间线）加末尾「## 记录数据」里的 ```json 代码块；列表与详情只解析这个代码块。
-- **记录字段**：`id`（`YYYYMMDDHHMMSSffffff`）、`started_at` / `finished_at`、`duration_ms`、`summary`、`status`（done / stopped）、`result`（completed 已完成 / rejected 含驳回 / stopped 已终止）、`failed_count`、`counts`、`categories[]`、`tasks[]`、`events[]`。
+- **记录字段**：`id`（`YYYYMMDDHHMMSSffffff`）、`started_at` / `finished_at`、`duration_ms`、`summary`、`status`（done / stopped）、`result`（completed 已完成 / rejected 含驳回 / stopped 已终止）、`failed_count`（最终未通过、即未通过后被跳过的任务数）、`retried_count`（未通过后重试成功的任务数）、`counts`、`categories[]`、`tasks[]`、`events[]`。
 - **排序与保留**：按开始时间倒序；保留最近 50 条，超出时在保存后删除最旧的记录。
 - **操作**：删除记录、清空记录（均需二次确认）、导出 Markdown。
 - **后端接口**（`/api/*`）：`history_list`、`history_get(id)`、`history_delete(id)`、`history_clear`、`history_export(id)`。

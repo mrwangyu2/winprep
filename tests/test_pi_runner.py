@@ -91,6 +91,23 @@ class CheckScopeRule(unittest.TestCase):
         self.assertIn("-AllUsers", CHECK_SYSTEM)
         self.assertIn("Staged", CHECK_SYSTEM)
         self.assertIn("以当前用户", CHECK_SYSTEM)
+        self.assertIn("不要全盘递归搜索", CHECK_SYSTEM)
+        self.assertIn("confirm_summary", CHECK_SYSTEM)
+        self.assertNotIn("__ENCODING__", CHECK_SYSTEM)
+        self.assertIn("WSL_UTF8", CHECK_SYSTEM)
+
+    def test_prompts_ask_for_upgrade_check_when_software_exists(self):
+        self.assertIn("最新稳定版", CHECK_SYSTEM)
+        self.assertIn("升级：", CHECK_SYSTEM)
+        self.assertIn("winget show", CHECK_SYSTEM)
+        self.assertIn("不要执行升级", CHECK_SYSTEM)
+        # 执行阶段：已存在但不是最新版时升级并复检版本号
+        from winprep.pi.prompts import EXECUTE_SYSTEM, check_prompt
+        from types import SimpleNamespace
+
+        self.assertIn("升级到最新稳定版并复检版本号", EXECUTE_SYSTEM)
+        task = SimpleNamespace(category="类", name="装软件", sub=(), check_text="验收", current_hint="")
+        self.assertIn("是否需要升级到最新稳定版", check_prompt(task, []))
 
     def test_default_list_scopes_acceptance_to_current_user(self):
         text = (Path(__file__).resolve().parents[1] / "winprep" / "default_tasks.md").read_text(encoding="utf-8")

@@ -94,10 +94,10 @@ class TestBuildPlan(unittest.TestCase):
 class TestDefaultList(unittest.TestCase):
     def test_default_tasks(self):
         plan = build_plan(parse_markdown(DEFAULT_TASKS_MD))
-        self.assertEqual(plan.counts["tasks"], 35)
+        self.assertEqual(plan.counts["tasks"], 36)
         self.assertEqual(plan.counts["excluded"], 3)
-        self.assertEqual([c["total"] for c in plan.categories], [8, 16, 11])
-        self.assertEqual(len({t.key for t in plan.tasks}), 35)
+        self.assertEqual([c["total"] for c in plan.categories], [8, 17, 11])
+        self.assertEqual(len({t.key for t in plan.tasks}), 36)
         self.assertTrue(all(t.check_text for t in plan.tasks))
         self.assertTrue(plan.policy)
 

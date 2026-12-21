@@ -14,6 +14,16 @@ DONE_STATES = ("done_skipped", "executed")
 TERMINAL_STATES = ("done_skipped", "executed", "skipped")
 
 
+def is_final_failure(entry: dict) -> bool:
+    """最终未通过：未通过过，而且最后没有完成（被跳过或停在未通过）。"""
+    return bool(entry["failed_once"]) and entry["state"] not in DONE_STATES
+
+
+def is_retried_success(entry: dict) -> bool:
+    """未通过后重试成功（最后的状态是已完成）。"""
+    return bool(entry["failed_once"]) and entry["state"] in DONE_STATES
+
+
 def _clock() -> str:
     return datetime.now().strftime("%H:%M:%S")
 
@@ -119,7 +129,7 @@ class RunState:
 
     # ------------------------------------------------------------------ 统计
     def counts(self) -> dict:
-        counts = {"total": len(self.order), "done": 0, "skipped": 0, "failed": 0, "pending": 0, "executed": 0}
+        counts = {"total": len(self.order), "done": 0, "skipped": 0, "failed": 0, "retried": 0, "pending": 0, "executed": 0}
         for key in self.order:
             entry = self.tasks[key]
             state = entry["state"]
@@ -131,8 +141,11 @@ class RunState:
                 counts["skipped"] += 1
             elif state == "pending":
                 counts["pending"] += 1
-            if entry["failed_once"]:
+            # failed 只数最终没有完成的；未通过后重试成功的记在 retried
+            if is_final_failure(entry):
                 counts["failed"] += 1
+            elif is_retried_success(entry):
+                counts["retried"] += 1
         return counts
 
     # ------------------------------------------------------------------ 快照
@@ -207,5 +220,7 @@ class RunState:
                 for key in self.order
             ],
             "current": current,
-            "result": {"result": self.result, "failed": counts["failed"]} if self.result else None,
+            "result": {"result": self.result, "failed": counts["failed"], "retried": counts["retried"]}
+            if self.result
+            else None,
         }

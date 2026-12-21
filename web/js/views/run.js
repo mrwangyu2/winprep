@@ -139,10 +139,12 @@ function doneCardHtml(snap) {
       cat.state === "done" ? "已完成" : "含跳过",
     ])
   );
+  const retried = c.retried || 0;
+  const retryNote = retried ? " · 重试后完成 " + retried + " 项" : "";
   let result;
-  if (failed) result = resultHtml("最近一次执行 " + at + " · " + failed + " 项未通过", "fault");
-  else if (skipped) result = resultHtml("最近一次执行 " + at + " · " + skipped + " 项被跳过或驳回");
-  else result = resultHtml("最近一次执行 " + at + " · 没有失败项", "ok");
+  if (failed) result = resultHtml("最近一次执行 " + at + " · " + failed + " 项未通过" + retryNote, "fault");
+  else if (skipped) result = resultHtml("最近一次执行 " + at + " · " + skipped + " 项被跳过或驳回" + retryNote);
+  else result = resultHtml("最近一次执行 " + at + " · 没有失败项" + retryNote, "ok");
   return stepCardHtml({
     step: "完成",
     total: "共 " + total + " 项",
@@ -241,7 +243,13 @@ function resultHtmlFor(status, cur) {
   if (status === "ready") return resultHtml("还没有执行 · pi Agent 只在你点「执行这一步」后才动手");
   if (status === "failed") {
     const reason = cur.failure || "执行失败";
-    const hint = /管理员/.test(reason) ? " · 以管理员身份运行 WinPrep 后可以重试" : "";
+    let hint = "";
+    if (/长时间没有输出|超时|timed out/.test(reason)) {
+      hint += " · 命令可能还在后台运行，稍等片刻后重试";
+    }
+    if (/管理员/.test(reason)) {
+      hint += " · 以管理员身份运行 WinPrep 后可以重试";
+    }
     return resultHtml("未通过：" + reason + hint, "fault");
   }
   if (status === "paused") return resultHtml("已暂停 · 继续时会从头重跑这一步");

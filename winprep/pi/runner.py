@@ -21,8 +21,11 @@ from .process import PiProcess
 from .prompts import check_prompt, execute_prompt, verify_prompt
 
 VERIFY_HARD, VERIFY_IDLE = 90.0, 45.0
-CHECK_HARD, CHECK_IDLE = 180.0, 90.0
-EXECUTE_HARD, EXECUTE_IDLE = 1800.0, 300.0
+# 检查阶段的只读查询偶尔很慢（如 dism / Get-WindowsOptionalFeature），留够 3 分钟
+CHECK_HARD, CHECK_IDLE = 300.0, 180.0
+# 安装 / 卸载 / 下载类命令（winget、rustup、MSI）可能几分钟没有任何输出，
+# pi 在执行工具时也不会发声：空闲超时不能太短，否则会把正在安装的进程杀掉
+EXECUTE_HARD, EXECUTE_IDLE = 3600.0, 900.0
 
 _KILLED_TEXT = {
     "timeout": "pi 运行超时，已中止",
