@@ -1,6 +1,6 @@
 """工欲 WinPrep · 核心包。"""
 
-__version__ = "0.2.2"
+__version__ = "0.2.3"
 
 AUTHOR = "wangyuxxx@gmail.com"
 
