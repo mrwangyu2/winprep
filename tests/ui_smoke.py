@@ -1,7 +1,9 @@
-"""可选的前端冒烟脚本（需要桌面环境，会短暂打开窗口后自动关闭）。
+"""前端冒烟脚本（需要桌面环境，会短暂打开窗口后自动关闭）。
 
+注入假 pi 与假网络准备项：不启动任何 pi 进程，不改动系统。
 用法：
-    python tests/ui_smoke.py
+    python tests/ui_smoke.py             # 驱动真实窗口走一遍 v2 主流程并断言
+    python tests/ui_smoke.py --serve 90  # 只启动本地服务并打印 URL，保持 N 秒（截图脚本用）
 """
 
 from __future__ import annotations
@@ -13,82 +15,458 @@ import threading
 import time
 from pathlib import Path
 
-import webview
-
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app import create_server  # noqa: E402
 from winprep.api import Api  # noqa: E402
-from winprep.history import HistoryStore  # noqa: E402
 
-GOAL = "按清单清理预装应用与卸载残留，按本机已装软件安装常用应用，配置开发环境并优化系统。"
+TASKS_MD = """# 冒烟清单
+
+## 甲类
+- [x] 任务一
+  - 卸载：东西一
+  - 验收：东西一不存在
+- [x] 任务二
+  - 验收：东西二不存在
+
+## 乙类
+- [x] 任务三
+  - 卸载：东西三
+  - 验收：东西三不存在
+- [x] 任务四
+  - 验收：东西四不存在
+- [ ] 不执行的任务
+"""
 
 
-def js_eval(window, code: str):
+def done(summary="已经完成"):
+    return {
+        "ok": True,
+        "parsed": True,
+        "verdict": {
+            "verdict": "done", "summary": summary, "evidence": ["证据"], "check_text": "",
+            "plan": [], "writes": False, "confirm_summary": "",
+        },
+        "error": "",
+        "aborted": False,
+    }
+
+
+def todo(summary="还没做"):
+    return {
+        "ok": True,
+        "parsed": True,
+        "verdict": {
+            "verdict": "not_done", "summary": summary, "evidence": ["证据"], "check_text": "东西三不存在",
+            "plan": [{"text": "卸载：东西三", "tag": "需要管理员"}],
+            "writes": True, "confirm_summary": "卸载 1 个东西",
+        },
+        "error": "",
+        "aborted": False,
+    }
+
+
+def exec_ok(summary="已卸载并复检"):
+    return {"ok": True, "result": {"result": "ok", "summary": summary, "reason": ""}, "error": "", "aborted": False}
+
+
+class FakeAgentDir:
+    def write(self, base_url, api_name):
+        return {"dir": "<fake>", "base_url": base_url, "api_name": api_name}
+
+
+class FakePi:
+    """按脚本返回结果的假 pi（不启动任何进程）。"""
+
+    def __init__(self, checks, executes, delay=0.3):
+        self.checks = list(checks)
+        self.executes = list(executes)
+        self.delay = delay
+        self.agent_dir = FakeAgentDir()
+        self.cancelled = 0
+
+    def available(self):
+        return {"ok": True, "version": "1.7.0", "path": "C:\\fake\\pi.cmd", "node": "v24.18.1", "error": ""}
+
+    def verify(self, on_line=None):
+        if on_line:
+            on_line("ok", "你好，我是 pi Agent（冒烟测试）")
+        return {"ok": True, "reply": "你好，我是 pi Agent（冒烟测试）。", "error": ""}
+
+    def check(self, task, policy, on_line=None):
+        time.sleep(self.delay)
+        if on_line:
+            on_line("tool", "只读检查 " + task.name)
+        return self.checks.pop(0)
+
+    def execute(self, task, plan, policy, on_line=None):
+        for i in range(5):
+            time.sleep(self.delay)
+            if on_line:
+                on_line("tool", "执行 " + task.name + " · 第 " + str(i + 1) + " 步")
+        return self.executes.pop(0)
+
+    def cancel(self, reason="user"):
+        self.cancelled += 1
+
+
+class FakeNet:
+    """假的翻墙准备项（不探测网络）。"""
+
+    ROWS = [
+        {"text": "检查 BoostNet 或 Ninja Desktop 是否已经安装", "tag": "只读"},
+        {"text": "没有安装时，运行 data\\software_packages 里的安装包", "tag": "需要联网"},
+        {"text": "验证海外站点能不能访问", "tag": "自动复检"},
+    ]
+
+    def state(self, refresh=True):
+        return {
+            "checked": True,
+            "ok": True,
+            "label": "海外站点可以访问",
+            "detail": "www.google.com 可以访问",
+            "clients": {
+                "boostnet": {"ok": True, "detail": "BoostNet 1.0"},
+                "ninja": {"ok": False, "detail": "未检测到 Ninja Desktop"},
+                "conn": {"ok": True, "detail": "www.google.com 可以访问"},
+            },
+            "rows": list(self.ROWS),
+            "result": None,
+            "busy": None,
+            "admin": True,
+        }
+
+    def run(self):
+        return {"ok": True, "started": True, "state": self.state()}
+
+
+def build_api(base: Path) -> Api:
+    data = base / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    (data / "winprep-agent-tasks.md").write_text(TASKS_MD, encoding="utf-8")
+    api = Api(base, pi=FakePi([done(), done(), todo(), done()], [exec_ok()]))
+    api.net = FakeNet()
+    return api
+
+
+# ---------------------------------------------------------------- 窗口驱动
+def js(window, code):
     try:
-        res = window.evaluate_js(code)
-        return res
+        return window.evaluate_js(code)
     except Exception as exc:
-        return f"EVAL_ERROR: {exc}"
+        return "EVAL_ERROR: " + str(exc)
 
 
-def seed_history(data_dir: Path) -> None:
-    """写入两条历史记录（一条含驳回、一条已完成），供列表与详情检查使用。"""
-    store = HistoryStore(data_dir)
-    store.save(
-        {
-            "id": "20261216162033000000",
-            "started_at": "2026-12-16 16:20:33",
-            "finished_at": "2026-12-16 16:24:43",
-            "duration_ms": 250000,
-            "goal": GOAL,
-            "status": "done",
-            "result": "rejected",
-            "counts": {"categories": 3, "tasks": 28},
-            "categories": [
-                {"title": "卸载清理", "count_checked": 8, "count_total": 8, "state": "done", "meta": "已完成"},
-                {"title": "常用应用及配置", "count_checked": 9, "count_total": 10, "state": "skipped", "meta": "已驳回 · 已跳过"},
-                {"title": "系统优化", "count_checked": 11, "count_total": 12, "state": "done", "meta": "已完成"},
-            ],
-            "events": [
-                {"time": "16:20:33", "kind": "plan", "text": "解析目标：卸载清理 / 常用应用及配置 / 系统优化，共 3 类"},
-                {"time": "16:20:38", "kind": "ask", "text": "需要确认：卸载 27 个预装应用，是否允许？"},
-                {"time": "16:23:10", "kind": "info", "text": "已驳回：跳过「常用应用及配置」"},
-            ],
-        }
-    )
-    store.save(
-        {
-            "id": "20261217103102000000",
-            "started_at": "2026-12-17 10:31:02",
-            "finished_at": "2026-12-17 10:37:53",
-            "duration_ms": 411000,
-            "goal": GOAL,
-            "status": "done",
-            "result": "completed",
-            "counts": {"categories": 3, "tasks": 28},
-            "categories": [
-                {"title": "卸载清理", "count_checked": 8, "count_total": 8, "state": "done", "meta": "已完成"},
-                {"title": "常用应用及配置", "count_checked": 9, "count_total": 10, "state": "done", "meta": "已完成"},
-                {"title": "系统优化", "count_checked": 11, "count_total": 12, "state": "done", "meta": "已完成"},
-            ],
-            "events": [
-                {"time": "10:31:02", "kind": "plan", "text": "解析目标：卸载清理 / 常用应用及配置 / 系统优化，共 3 类"},
-                {"time": "10:37:53", "kind": "ok", "text": "全部任务已处理完毕 · 结果已记录"},
-            ],
-        }
+def snapshot(window, expr):
+    raw = js(window, "(function(){return JSON.stringify(" + expr + ");})()")
+    try:
+        return json.loads(raw)
+    except Exception:
+        return {"_raw": raw}
+
+
+def wait_for(window, cond, timeout=10.0, interval=0.15):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if js(window, "!!(" + cond + ")"):
+            return True
+        time.sleep(interval)
+    return False
+
+
+def text(window, selector):
+    return js(window, "(document.querySelector(" + json.dumps(selector) + ")||{}).textContent||''")
+
+
+def click(window, selector):
+    js(
+        window,
+        "(function(){var el=document.querySelector(" + json.dumps(selector) + ");if(el){el.click();return true;}return false;})()",
     )
 
 
-def main() -> None:
+class Report:
+    def __init__(self):
+        self.failures = []
+        self.data = {}
+
+    def check(self, name, ok, detail=None):
+        self.data[name] = {"ok": bool(ok), "detail": detail}
+        if not ok:
+            self.failures.append(name)
+            print("UI_SMOKE_FAIL:", name, json.dumps(detail, ensure_ascii=True), flush=True)
+
+
+def drive(window, server, report: Report) -> None:
+    deadline = time.time() + 15
+    while time.time() < deadline and server.diagnostics.info is None:
+        time.sleep(0.2)
+    info = server.diagnostics.info or {}
+    report.check("boot", info and not info.get("fatal"), info)
+
+    # 1) 基础配置：3 步向导
+    wait_for(window, "document.querySelectorAll('#setup-stepper .ss').length === 3")
+    setup = snapshot(
+        window,
+        "{crumb:document.getElementById('crumb').textContent,"
+        "nav:document.querySelectorAll('.nav-item').length,"
+        "steps:document.querySelectorAll('#setup-stepper .ss').length,"
+        "card:!!document.querySelector('#setup-card .sc'),"
+        "pill:document.getElementById('setup-pill').textContent,"
+        "pi:document.getElementById('sb-pi-label').textContent,"
+        "head:document.querySelector('#setup-card .sc-step').textContent+'|'+document.querySelector('#setup-card .sc-total').textContent,"
+        "note:document.getElementById('setup-note').textContent,"
+        "foot:document.getElementById('setup-foot').textContent,"
+        "errors:window.__winprepErrors||[]}",
+    )
+    report.check(
+        "setup",
+        setup.get("crumb") == "基础配置" and setup.get("nav") == 2 and setup.get("steps") == 3
+        and setup.get("card") and not setup.get("errors")
+        and setup.get("head", "").endswith("共 3 步")
+        and setup.get("note", "").startswith("可以放心重复执行")
+        and setup.get("foot", "").startswith("全程先检查再动手"),
+        setup,
+    )
+
+    # 2) AI 执行 · 任务配置
+    click(window, '.nav-item[data-view="ai"]')
+    wait_for(window, "(document.getElementById('ed-input').value||'').length > 0")
+    config = snapshot(
+        window,
+        "{paneHidden:document.getElementById('pane-config').hidden,"
+        "mdLen:(document.getElementById('ed-input').value||'').length,"
+        "gutter:document.getElementById('ed-gutter-inner').children.length,"
+        "hlLines:document.getElementById('ed-hl-inner').children.length,"
+        "stat:document.getElementById('ps-cat').textContent+'|'+document.getElementById('ps-sel').textContent+'|'+document.getElementById('ps-exc').textContent,"
+        "saveLabel:document.getElementById('ai-save-btn').textContent.trim(),"
+        "errors:window.__winprepErrors||[]}",
+    )
+    report.check(
+        "config",
+        not config.get("paneHidden") and config.get("mdLen", 0) > 50 and config.get("gutter", 0) > 5
+        and config.get("hlLines", 0) > 5 and config.get("stat", "").startswith("2 个|4 项|1 项")
+        and config.get("saveLabel") == "保存" and not config.get("errors"),
+        config,
+    )
+    # 脏状态：改一个字符 → 出现「有未保存修改」；取消 → 消失
+    js(
+        window,
+        "(function(){var i=document.getElementById('ed-input');i.value=i.value+' ';i.dispatchEvent(new Event('input',{bubbles:true}));})()",
+    )
+    time.sleep(0.3)
+    dirty = snapshot(window, "{pill:!document.getElementById('ai-dirty-pill').hidden,state:document.getElementById('ai-file-state').textContent}")
+    click(window, "#ai-cancel-btn")
+    time.sleep(0.6)
+    clean = snapshot(window, "{pill:!document.getElementById('ai-dirty-pill').hidden,state:document.getElementById('ai-file-state').textContent}")
+    report.check("config_dirty", dirty.get("pill") and not clean.get("pill"), {"dirty": dirty, "clean": clean})
+
+    # 3) AI 执行 · 任务执行（待开始）
+    click(window, "#ai-tab-exec")
+    wait_for(window, "document.querySelector('#task-card [data-act=\"run-start\"]')")
+    idle = snapshot(
+        window,
+        "{title:document.querySelector('#task-card .sc-title').textContent,"
+        "rows:document.querySelectorAll('#task-list .et').length,"
+        "cats:document.querySelectorAll('#task-list .ec').length,"
+        "strip:!!document.querySelector('#prep-strip .ps-name'),"
+        "net:document.getElementById('prep-strip').dataset.net,"
+        "pill:document.querySelector('#ai-exec-status .pill').textContent,"
+        "errors:window.__winprepErrors||[]}",
+    )
+    report.check(
+        "exec_idle",
+        idle.get("title") == "按任务清单逐项执行" and idle.get("cats") == 2 and idle.get("rows") == 2
+        and idle.get("strip") and idle.get("net") == "ok" and not idle.get("errors")
+        and idle.get("pill") == "0 / 4 已完成",
+        idle,
+    )
+
+    # 4) 开始执行：前两项检查后已完成 → 跳过；停在第三项
+    click(window, '#task-card [data-act="run-start"]')
+    ok = wait_for(window, "document.querySelector('#task-card [data-act=\"run-execute\"]')")
+    ready = snapshot(
+        window,
+        "{title:document.querySelector('#task-card .sc-title').textContent,"
+        "check:document.querySelector('#tc-check .chk-res').textContent,"
+        "head:document.querySelector('#task-card .sc-step').textContent+'|'+document.querySelector('#task-card .sc-total').textContent,"
+        "lead:document.getElementById('tc-lead').textContent,"
+        "result:document.querySelector('#tc-result .res').textContent,"
+        "pauseHidden:document.getElementById('ai-exec-pause').hidden,"
+        "plan:document.querySelectorAll('#tc-plan .todo li').length,"
+        "skip:document.querySelector('#tc-skip .skip-text').textContent,"
+        "states:Array.from(document.querySelectorAll('#task-list .et')).map(function(e){return e.dataset.state;}),"
+        "counts:Array.from(document.querySelectorAll('#task-list .ec-count')).map(function(e){return e.textContent;}),"
+        "pill:document.querySelector('#ai-exec-status .pill').textContent,"
+        "errors:window.__winprepErrors||[]}",
+    )
+    report.check(
+        "exec_ready",
+        ok and ready.get("title") == "任务三" and ready.get("check") == "未完成 · 还没做" and ready.get("plan") == 1
+        and ready.get("head") == "第 3 项|共 4 项 · 乙类" and ready.get("pill") == "2 / 4 已完成"
+        and ready.get("lead") == "先检查这一项是否已经完成，没完成才执行。"
+        and ready.get("result") == "还没有执行 · pi Agent 只在你点「执行这一步」后才动手"
+        and ready.get("pauseHidden")
+        and "先检查了前 2 项" in ready.get("skip", "") and ready.get("states") == ["current", "pending"]
+        and ready.get("counts") == ["2 / 2", "0 / 2"] and not ready.get("errors"),
+        ready,
+    )
+
+    # 5) 执行这一步 → 等待确认（确认条在两次轮询之间不被重建）
+    click(window, '#task-card [data-act="run-execute"]')
+    ok = wait_for(window, "document.querySelector('#tc-foot .cfbar')")
+    js(window, "window.__cfBtn = document.querySelector('#tc-foot [data-act=\"run-confirm\"][data-arg=\"1\"]')")
+    time.sleep(1.3)
+    confirm = snapshot(
+        window,
+        "{same:!!window.__cfBtn && window.__cfBtn===document.querySelector('#tc-foot [data-act=\"run-confirm\"][data-arg=\"1\"]'),"
+        "summary:document.querySelector('#tc-foot .cf-text span').textContent,"
+        "logHidden:document.getElementById('tc-log').hidden,"
+        "lines:document.querySelectorAll('#tc-lines .al').length,"
+        "live:document.getElementById('tc-live-text').textContent,"
+        "pause:!document.getElementById('ai-exec-pause').hidden,"
+        "buttons:Array.from(document.querySelectorAll('#tc-foot .cfbar button')).map(function(b){return b.textContent;}),"
+        "pill:document.querySelector('#ai-exec-status .pill').textContent,"
+        "execute:!!document.querySelector('#task-card [data-act=\"run-execute\"]')}",
+    )
+    report.check(
+        "exec_confirm",
+        ok and confirm.get("same") and confirm.get("summary") == "卸载 1 个东西"
+        and not confirm.get("logHidden") and confirm.get("lines", 0) >= 3
+        and confirm.get("live", "").startswith("等待确认") and confirm.get("pause") and not confirm.get("execute")
+        and confirm.get("buttons") == ["允许继续", "驳回"]
+        and confirm.get("pill") == "等待你的确认 · 2 / 4 已完成",
+        confirm,
+    )
+
+    # 6) 允许继续 → 正在执行（执行信息可见）→ 全部完成
+    click(window, '#tc-foot [data-act="run-confirm"][data-arg="1"]')
+    ok = wait_for(window, "document.getElementById('tc-live-text').textContent.indexOf('正在执行') === 0", timeout=5)
+    executing = snapshot(
+        window,
+        "{live:document.getElementById('tc-live-text').textContent,"
+        "lines:document.querySelectorAll('#tc-lines .al').length,"
+        "pause:!document.getElementById('ai-exec-pause').hidden,"
+        "pill:document.querySelector('#ai-exec-status .pill').textContent,"
+        "actions:document.querySelectorAll('#tc-actions button').length}",
+    )
+    report.check(
+        "exec_running",
+        ok and executing.get("lines", 0) >= 4 and executing.get("pause") and executing.get("actions") == 0
+        and executing.get("pill") == "pi Agent 执行中 · 2 / 4 已完成",
+        executing,
+    )
+    ok = wait_for(window, "document.querySelector('#task-card [data-act=\"run-start\"]')", timeout=10)
+    finished = snapshot(
+        window,
+        "{title:document.querySelector('#task-card .sc-title').textContent,"
+        "cats:Array.from(document.querySelectorAll('#task-list .ec')).map(function(e){return e.dataset.state;}),"
+        "counts:Array.from(document.querySelectorAll('#task-list .ec-count')).map(function(e){return e.textContent;}),"
+        "rows:Array.from(document.querySelectorAll('#task-list .et')).map(function(e){return e.dataset.state;}),"
+        "pill:document.querySelector('#ai-exec-status .pill').textContent,"
+        "checks:document.querySelectorAll('#task-card .checks li').length,"
+        "result:document.querySelector('#task-card .res').textContent,"
+        "errors:window.__winprepErrors||[]}",
+    )
+    report.check(
+        "exec_finished",
+        ok and finished.get("title") == "4 项任务全部完成" and finished.get("cats") == ["active", "done"]
+        and finished.get("rows") == ["done_skipped", "done_skipped"]
+        and finished.get("counts") == ["2 / 2", "2 / 2"] and finished.get("pill") == "4 / 4 已完成"
+        and finished.get("checks") == 2 and finished.get("result", "").endswith("没有失败项")
+        and not finished.get("errors"),
+        finished,
+    )
+
+    # 7) 历史记录：列表 → 详情 → 返回
+    click(window, '#task-card [data-act="open-history"]')
+    ok = wait_for(window, "document.querySelectorAll('#history-rows .rr').length === 1")
+    history = snapshot(
+        window,
+        "{listHidden:document.getElementById('history-list').hidden,"
+        "rows:document.querySelectorAll('#history-rows .rr').length,"
+        "goal:(document.querySelector('#history-rows .rr-goal')||{}).textContent||'',"
+        "pill:(document.querySelector('#history-rows .rr .pill')||{}).textContent||'',"
+        "chips:Array.from(document.querySelectorAll('#history-rows .rr .cc')).map(function(e){return e.dataset.state;}),"
+        "meta:document.getElementById('history-meta').textContent,"
+        "foot:document.querySelectorAll('#history-foot-actions button').length,"
+        "errors:window.__winprepErrors||[]}",
+    )
+    report.check(
+        "history_list",
+        ok and not history.get("listHidden") and "任务清单 4 项" in history.get("goal", "")
+        and history.get("pill") == "已完成" and history.get("chips") == ["ok", "ok"]
+        and history.get("foot") == 1 and not history.get("errors"),
+        history,
+    )
+    click(window, "#history-rows .rr")
+    ok = wait_for(window, "!document.getElementById('history-detail').hidden")
+    detail = snapshot(
+        window,
+        "{title:document.getElementById('detail-title').textContent,"
+        "pill:document.querySelector('#detail-status .pill').textContent,"
+        "events:document.querySelectorAll('#detail-feed .al').length,"
+        "cats:document.querySelectorAll('#detail-cats .ec').length,"
+        "info:document.querySelectorAll('#detail-info .kv').length,"
+        "foot:Array.from(document.querySelectorAll('#history-foot-actions button')).map(function(b){return b.textContent.trim();}),"
+        "errors:window.__winprepErrors||[]}",
+    )
+    report.check(
+        "history_detail",
+        ok and detail.get("title", "").endswith("的执行") and detail.get("pill") == "已完成"
+        and detail.get("events", 0) >= 8 and detail.get("cats") == 2 and detail.get("info") == 5
+        and detail.get("foot") == ["删除记录", "导出 Markdown", "返回历史记录"] and not detail.get("errors"),
+        detail,
+    )
+    click(window, "#history-back-btn")
+    wait_for(window, "!document.getElementById('history-list').hidden")
+
+    # 8) 翻墙准备项：展开 / 收起
+    click(window, "#history-back-exec")
+    wait_for(window, "!document.getElementById('pane-exec').hidden")
+    click(window, '#prep-strip [data-act="net-toggle"]')
+    time.sleep(0.3)
+    net = snapshot(
+        window,
+        "{open:!document.getElementById('net-card').hidden,"
+        "title:(document.querySelector('#net-card .sc-title')||{}).textContent||'',"
+        "rows:document.querySelectorAll('#net-card .todo li').length,"
+        "total:(document.querySelector('#net-card .sc-total')||{}).textContent||'',"
+        "stripButton:!!document.querySelector('#prep-strip [data-act=\"net-toggle\"]'),"
+        "workHidden:document.querySelector('#pane-exec .work').hidden,"
+        "actions:document.querySelectorAll('#net-card .sc-actions button').length}",
+    )
+    report.check(
+        "net_card",
+        net.get("open") and net.get("title") == "网络（翻墙）" and net.get("rows") == 3 and net.get("actions") == 2
+        and net.get("total") == "AI 执行" and not net.get("stripButton") and net.get("workHidden"),
+        net,
+    )
+
+
+def main() -> int:
+    serve = None
+    if "--serve" in sys.argv:
+        serve = int(sys.argv[sys.argv.index("--serve") + 1])
     tmp = tempfile.TemporaryDirectory()
-    api = Api(Path(tmp.name))
-    seed_history(Path(tmp.name) / "data")  # Api 的数据目录是 <base>/data
-    server = create_server(Path(tmp.name), web_dir=ROOT / "web", api=api)
-    api, httpd, url = server.api, server.httpd, server.url
+    base = Path(tmp.name)
+    server = create_server(base, web_dir=ROOT / "web", api=build_api(base))
+
+    if serve:
+        print("UI_SMOKE_URL:", server.url, flush=True)
+        try:
+            time.sleep(serve)
+        except KeyboardInterrupt:
+            pass
+        server.httpd.shutdown()
+        server.httpd.server_close()
+        return 0
+
+    import webview
+
     window = webview.create_window(
         "WinPrep UI Smoke",
-        url=url,
+        url=server.url,
         width=1280,
         height=800,
         frameless=True,
@@ -96,195 +474,19 @@ def main() -> None:
         background_color="#101514",
     )
     server.window_controller.window = window
+    report = Report()
 
     def runner():
-        deadline = time.time() + 12
-        while time.time() < deadline and server.diagnostics.info is None:
-            time.sleep(0.2)
-        report = {"boot": server.diagnostics.info}
-
-        # 0) 标题与作者信息
-        report["title"] = js_eval(
-            window,
-            "(function(){var a=document.querySelector('.wb-author');if(!a)return 'no .wb-author';"
-            "var r=a.getBoundingClientRect(),w=document.querySelector('.wb-right').getBoundingClientRect();"
-            "return JSON.stringify({doc:document.title,author:a.textContent,left:Math.round(r.left),"
-            "right:Math.round(r.right),gapToButtons:Math.round(w.left-r.right),"
-            "subWidth:Math.round(document.querySelector('.wb-sub').getBoundingClientRect().width)});})()",
+        try:
+            drive(window, server, report)
+        except Exception as exc:  # 冒烟线程不能吞异常
+            report.check("exception", False, str(exc))
+        print("UI_SMOKE:", json.dumps(report.data, ensure_ascii=True), flush=True)
+        print(
+            "UI_SMOKE_RESULT:",
+            "FAIL " + ",".join(report.failures) if report.failures else "PASS",
+            flush=True,
         )
-
-        # 1) 基本配置
-        js_eval(window, "document.querySelector('.nav-item[data-view=\"basic\"]').click()")
-        time.sleep(2.5)
-        report["basic"] = js_eval(
-            window,
-            "(function(){return JSON.stringify({hidden:document.getElementById('view-basic').hidden,"
-            "rows:document.querySelectorAll('#view-basic .cr').length,"
-            "netCount:document.getElementById('net-count').textContent,"
-            "aiCount:document.getElementById('ai-count').textContent,"
-            "errors:window.__winprepErrors||[]});})()",
-        )
-
-        # 2) AI 任务（Markdown 编辑器）
-        js_eval(window, "document.querySelector('.nav-item[data-view=\"aitasks\"]').click()")
-        time.sleep(1.2)
-        report["aitasks"] = js_eval(
-            window,
-            "(function(){return JSON.stringify({hidden:document.getElementById('view-aitasks').hidden,"
-            "mdLen:(document.getElementById('ed-input').value||'').length,"
-            "gutter:document.getElementById('ed-gutter-inner').children.length,"
-            "hlLines:document.getElementById('ed-hl-inner').children.length,"
-            "stat:document.getElementById('ps-cat').textContent+'|'+document.getElementById('ps-sel').textContent+'|'+document.getElementById('ps-exc').textContent,"
-            "errors:window.__winprepErrors||[]});})()",
-        )
-
-        # 2b) AI 任务 → 模型连接标签
-        js_eval(window, "document.getElementById('ai-tab-model').click()")
-        time.sleep(0.6)
-        report["model_tab"] = js_eval(
-            window,
-            "(function(){var k=document.getElementById('model-api-key');return JSON.stringify({paneModelHidden:document.getElementById('pane-model').hidden,"
-            "paneTasksHidden:document.getElementById('pane-tasks').hidden,"
-            "heroModelHidden:document.getElementById('ai-hero-model').hidden,"
-            "heroTasksHidden:document.getElementById('ai-hero-tasks').hidden,"
-            "heroTitle:document.querySelector('#ai-hero-model h1').textContent,"
-            "baseUrl:document.getElementById('model-base-url').value,"
-            "apiName:document.getElementById('model-api-name').value,"
-            "keyType:k.type,keyReadOnly:k.readOnly,keyShown:k.value,"
-            "connPillHidden:document.getElementById('model-conn-pill').hidden,"
-            "previewMasked:document.getElementById('pv-api-key').textContent,"
-            "errors:window.__winprepErrors||[]});})()",
-        )
-        # 2c) API Key：点眼睛显示真实 Key → 改成新值并保存 → 回到掩码（保存的是新 Key，不是掩码）
-        js_eval(window, "document.getElementById('model-eye').click()")
-        time.sleep(0.2)
-        report["model_eye"] = js_eval(
-            window,
-            "(function(){var k=document.getElementById('model-api-key');return JSON.stringify({type:k.type,readOnly:k.readOnly,"
-            "len:k.value.length,preview:document.getElementById('pv-api-key').textContent});})()",
-        )
-        # 再点一次眼睛应当隐藏：模拟真实点击顺序（按下 → 输入框失焦 → click）
-        report["model_eye_hide"] = js_eval(
-            window,
-            "(function(){var eye=document.getElementById('model-eye'),k=document.getElementById('model-api-key');"
-            "eye.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.blur();eye.click();"
-            "return JSON.stringify({readOnly:k.readOnly,shown:k.value,focused:document.activeElement===k});})()",
-        )
-        js_eval(window, "document.getElementById('model-eye').click()")
-        time.sleep(0.2)
-        js_eval(
-            window,
-            "(function(){var k=document.getElementById('model-api-key');k.value='ABCD1234567890XYZ';"
-            "k.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('model-save-btn').click();})()",
-        )
-        time.sleep(0.8)
-        report["model_saved"] = js_eval(
-            window,
-            "(function(){var k=document.getElementById('model-api-key');return JSON.stringify({readOnly:k.readOnly,shown:k.value,"
-            "preview:document.getElementById('pv-api-key').textContent,testTitle:document.getElementById('model-test-title').textContent,"
-            "errors:window.__winprepErrors||[]});})()",
-        )
-        js_eval(window, "document.getElementById('ai-tab-tasks').click()")
-        time.sleep(0.3)
-
-        # 3) pi Agent 执行：打开执行页不会自动开跑（待开始）
-        js_eval(window, "document.querySelector('.nav-item[data-view=\"agent\"]').click()")
-        time.sleep(1.0)
-        report["agent_idle"] = js_eval(
-            window,
-            "(function(){return JSON.stringify({status:document.getElementById('agent-status-pill').textContent,"
-            "goal:document.getElementById('agent-goal-text').textContent,"
-            "events:document.querySelectorAll('#agent-feed .al').length,"
-            "tasks:document.querySelectorAll('#agent-tasks .qi').length,"
-            "confirmTitle:(document.querySelector('#agent-confirm-slot .cf-title')||{}).textContent||null,"
-            "errors:window.__winprepErrors||[]});})()",
-        )
-        # 从首页「交给 pi Agent」开始一次运行
-        js_eval(window, "document.querySelector('.nav-item[data-view=\"home\"]').click()")
-        time.sleep(0.5)
-        js_eval(window, "document.getElementById('home-send').click()")
-        time.sleep(3.2)
-        report["agent_waiting"] = js_eval(
-            window,
-            "(function(){return JSON.stringify({hidden:document.getElementById('view-agent').hidden,"
-            "status:document.getElementById('agent-status-pill').textContent,"
-            "events:document.querySelectorAll('#agent-feed .al').length,"
-            "tasks:document.querySelectorAll('#agent-tasks .qi').length,"
-            "confirmTitle:(document.querySelector('#agent-confirm-slot .cf-title')||{}).textContent||null,"
-            "goalSub:document.getElementById('agent-goal-sub').textContent,"
-            "errors:window.__winprepErrors||[]});})()",
-        )
-        # 点击「允许继续」
-        js_eval(window, "window.__cfBtn = document.querySelector('[data-confirm=\"allow\"]')")
-        time.sleep(1.2)  # 跨过两次轮询：确认卡片不应被重建
-        report["agent_confirm_stable"] = js_eval(
-            window,
-            "(function(){var b=document.querySelector('[data-confirm=\"allow\"]');"
-            "return JSON.stringify({same:!!b && b===window.__cfBtn,disabled:b?b.disabled:null});})()",
-        )
-        js_eval(window, "(document.querySelector('[data-confirm=\"allow\"]')||{click:function(){}}).click()")
-        time.sleep(1.0)
-        report["agent_after_allow"] = js_eval(
-            window,
-            "(function(){return JSON.stringify({status:document.getElementById('agent-status-pill').textContent,"
-            "events:document.querySelectorAll('#agent-feed .al').length,"
-            "errors:window.__winprepErrors||[]});})()",
-        )
-
-        # 4) 执行 · 历史记录（列表 → 筛选 → 详情 → 返回）
-        js_eval(window, "document.getElementById('agent-tab-history').click()")
-        time.sleep(0.8)
-        report["history_list"] = js_eval(
-            window,
-            "(function(){return JSON.stringify({tabActive:document.getElementById('agent-tab-history').classList.contains('active'),"
-            "paneRunHidden:document.getElementById('pane-run').hidden,"
-            "paneHistoryHidden:document.getElementById('pane-history').hidden,"
-            "heroListHidden:document.getElementById('agent-hero-list').hidden,"
-            "rows:document.querySelectorAll('#history-rows .rr').length,"
-            "filters:document.querySelectorAll('#history-filters .filter').length,"
-            "firstDate:(document.querySelector('#history-rows .rr .rr-time b')||{}).textContent||null,"
-            "firstPill:(document.querySelector('#history-rows .rr .pill')||{}).textContent||null,"
-            "firstChips:Array.from(document.querySelectorAll('#history-rows .rr:first-child .cc')).map(function(e){return e.dataset.state;}),"
-            "count:document.getElementById('agent-history-count').textContent,"
-            "footButtons:document.querySelectorAll('#history-foot-actions button').length,"
-            "errors:window.__winprepErrors||[]});})()",
-        )
-        js_eval(window, "(document.querySelector('#history-filters [data-filter=\"rejected\"]')||{click:function(){}}).click()")
-        time.sleep(0.3)
-        report["history_filtered"] = js_eval(
-            window,
-            "(function(){return JSON.stringify({rows:document.querySelectorAll('#history-rows .rr').length,"
-            "meta:document.getElementById('history-meta').textContent,"
-            "errors:window.__winprepErrors||[]});})()",
-        )
-        js_eval(window, "document.getElementById('history-filters').querySelector('[data-filter=\"all\"]').click()")
-        time.sleep(0.2)
-        js_eval(window, "(document.querySelector('#history-rows .rr')||{click:function(){}}).click()")
-        time.sleep(0.8)
-        report["history_detail"] = js_eval(
-            window,
-            "(function(){return JSON.stringify({detailHidden:document.getElementById('history-detail').hidden,"
-            "listHidden:document.getElementById('history-list').hidden,"
-            "heroDetailHidden:document.getElementById('agent-hero-detail').hidden,"
-            "title:document.getElementById('history-detail-title').textContent,"
-            "pill:document.getElementById('history-detail-pill').textContent,"
-            "events:document.querySelectorAll('#history-feed .al').length,"
-            "tasks:document.querySelectorAll('#history-tasks .qi').length,"
-            "infoRows:document.querySelectorAll('#history-info .p-row').length,"
-            "footButtons:document.querySelectorAll('#history-foot-actions button').length,"
-            "errors:window.__winprepErrors||[]});})()",
-        )
-        js_eval(window, "document.getElementById('history-back-link').click()")
-        time.sleep(0.3)
-        report["history_back"] = js_eval(
-            window,
-            "(function(){return JSON.stringify({detailHidden:document.getElementById('history-detail').hidden,"
-            "listHidden:document.getElementById('history-list').hidden,"
-            "rows:document.querySelectorAll('#history-rows .rr').length,"
-            "errors:window.__winprepErrors||[]});})()",
-        )
-
-        print("UI_SMOKE:", json.dumps(report, ensure_ascii=True), flush=True)
         time.sleep(0.2)
         try:
             window.destroy()
@@ -296,11 +498,12 @@ def main() -> None:
         webview.start()
     finally:
         try:
-            httpd.shutdown()
-            httpd.server_close()
+            server.httpd.shutdown()
+            server.httpd.server_close()
         except Exception:
             pass
+    return 1 if report.failures else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -50,3 +50,23 @@ export async function withBusy(sel, busyText, fn) {
     }
   }
 }
+
+/** 字符串指纹（FNV-1a + 长度），用来判断一段 HTML 是否变了。 */
+export function sigOf(text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36) + "." + text.length;
+}
+
+/** 只有内容变了才重绘（轮询时按钮不会在鼠标下被重建）。返回是否重绘。 */
+export function patch(el, html) {
+  if (!el) return false;
+  const sig = sigOf(html);
+  if (el.dataset.sig === sig) return false;
+  el.dataset.sig = sig;
+  el.innerHTML = html;
+  return true;
+}

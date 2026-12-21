@@ -70,6 +70,35 @@ class TestModelConfig(unittest.TestCase):
         self.assertTrue(validate("https://a.com", "", "m"))
         self.assertTrue(validate("https://a.com", "k", " "))
 
+    def test_mark_tested_and_pi_base_url(self):
+        view = self.mc.mark_tested("https://api.ai.sohuno.com/v1/chat/completions")
+        self.assertTrue(view["tested_ok"])
+        self.assertEqual(view["endpoint"], "https://api.ai.sohuno.com/v1/chat/completions")
+        self.assertEqual(view["pi_base_url"], "https://api.ai.sohuno.com/v1")
+        self.assertTrue(view["tested_at"])
+        self.assertEqual(self.mc.load(), DEFAULTS)  # 连接参数没变
+
+    def test_pi_base_url_without_test(self):
+        self.assertEqual(self.mc.pi_base_url(), "https://api.ai.sohuno.com/v1")
+
+    def test_save_keeps_test_status_when_unchanged(self):
+        self.mc.mark_tested("https://api.ai.sohuno.com/v1/chat/completions")
+        res = self.mc.save(DEFAULTS["base_url"], DEFAULTS["api_key"], DEFAULTS["api_name"])
+        self.assertTrue(res["config"]["tested_ok"])
+
+    def test_save_clears_test_status_when_changed(self):
+        self.mc.mark_tested("https://api.ai.sohuno.com/v1/chat/completions")
+        res = self.mc.save("https://api.deepseek.com", "sk-user", "deepseek-flash")
+        self.assertFalse(res["config"]["tested_ok"])
+        self.assertEqual(res["config"]["endpoint"], "")
+        self.assertEqual(res["config"]["pi_base_url"], "https://api.deepseek.com/v1")
+
+    def test_reset_clears_test_status(self):
+        self.mc.mark_tested("https://api.ai.sohuno.com/v1/chat/completions")
+        cfg = self.mc.reset()
+        self.assertFalse(cfg["tested_ok"])
+        self.assertEqual(cfg["endpoint"], "")
+
 
 if __name__ == "__main__":
     unittest.main()

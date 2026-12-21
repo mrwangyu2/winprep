@@ -1,18 +1,19 @@
-"""启动信息聚合：机器信息、基本配置摘要、模型配置、任务路径与默认目标。"""
+"""启动信息聚合：机器信息、基础配置向导、翻墙准备项、模型配置、任务路径。
+
+启动时不做慢探测：向导与准备项先返回「尚未检测」的占位状态，进入对应页面时再探测。
+"""
 
 from __future__ import annotations
 
-from pathlib import Path
-
-from .agent import DEFAULT_GOAL
 from .machine import machine_info
 
 
-def collect_boot_info(basic, model_config, tasks_path: Path) -> dict:
+def collect_boot_info(api) -> dict:
     return {
         "machine": machine_info(),
-        "basic": basic.initial_summary(),
-        "model": model_config.view(),
-        "tasks_path": str(Path(tasks_path).resolve()),
-        "default_goal": DEFAULT_GOAL,
+        "setup": api.wizard.state(refresh=False),
+        "model": api.model_config.view(),
+        "net": api.net.state(refresh=False),
+        "tasks_path": str(api.tasks_path.resolve()),
+        "run": api.run_summary(),
     }

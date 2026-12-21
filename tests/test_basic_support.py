@@ -11,9 +11,6 @@ from winprep.basic.connectivity import ConnectivityChecker
 from winprep.basic.constants import SOFTWARE_SOURCE_URL
 from winprep.basic.packages import SoftwarePackages
 from winprep.basic.settings import SettingsStore
-from winprep.basic.steps import build_dev_env, build_steps
-from winprep.basic.summary_builder import build_probe_summary, build_provisional_summary
-from winprep.basic.summary_store import SummaryStore
 
 
 class TempDirCase(unittest.TestCase):
@@ -147,8 +144,9 @@ class TestClientInstaller(TempDirCase):
         pkg.write_bytes(b"")
         results = iter([(False, ""), (True, "已安装：NinjaDesktop")])
         with mock.patch.object(client_installer, "run_cmd", return_value=(0, "", "")) as run:
-            ok, _ = self.installer.install("Ninja Desktop", ["*ninja*.msi"], lambda: next(results))
+            ok, msg = self.installer.install("Ninja Desktop", ["*ninja*.msi"], lambda: next(results))
         self.assertTrue(ok)
+        self.assertIn("NinjaDesktop.msi", msg)
         run.assert_called_once_with(["msiexec", "/i", str(pkg), "/qn", "/norestart"], timeout=900)
 
     def test_reprobe_failure_reports_last_line(self):
@@ -197,80 +195,6 @@ class TestConnectivityChecker(unittest.TestCase):
             ok, msg = checker.apply()
         self.assertFalse(ok)
         self.assertIn("BoostNet", msg)
-
-
-MODULES = [{"id": "m", "title": "模块", "desc": "d"}]
-STEPS = [
-    {"id": "a", "module": "m", "no": "01", "name": "A", "desc": "da", "probe": "pa"},
-    {"id": "b", "module": "m", "no": "02", "name": "B", "desc": "db", "probe": "pb"},
-]
-
-
-class TestSummaryBuilder(unittest.TestCase):
-    def test_probe_summary_partial(self):
-        summary = build_probe_summary(MODULES, STEPS, lambda step: (step["id"] == "a", "detail-" + step["id"]))
-        mod = summary["modules"][0]
-        self.assertEqual((mod["ready"], mod["total"]), (1, 2))
-        self.assertEqual([s["ok"] for s in mod["steps"]], [True, False])
-        self.assertEqual(mod["steps"][1]["detail"], "detail-b")
-        self.assertEqual(summary["stats"], {"ready": 1, "total": 2})
-        self.assertIn("1 / 2 已就绪", summary["last_run"][0]["text"])
-
-    def test_probe_summary_all_ready(self):
-        summary = build_probe_summary(MODULES, STEPS, lambda step: (True, "ok"))
-        self.assertEqual(summary["stats"], {"ready": 2, "total": 2})
-        self.assertIn("全部 2 项已就绪", summary["last_run"][0]["text"])
-
-    def test_provisional(self):
-        summary = build_provisional_summary(MODULES, STEPS)
-        self.assertEqual(summary["stats"], {"ready": 0, "total": 2})
-        self.assertEqual(summary["checked_at"], "--:--:--")
-        self.assertEqual(summary["last_run"], [])
-        self.assertTrue(all(s["detail"] == "尚未检查" for s in summary["modules"][0]["steps"]))
-
-
-class TestSummaryStore(TempDirCase):
-    def test_roundtrip_preserves_other_keys(self):
-        path = self.root / "state.json"
-        path.write_text(json.dumps({"other": 1}), encoding="utf-8")
-        store = SummaryStore(self.root)
-        summary = {
-            "checked_at": "10:00:00",
-            "stats": {"ready": 1, "total": 2},
-            "modules": [{"id": "m", "title": "模块", "ready": 1, "total": 2}],
-        }
-        store.save(summary)
-        data = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(data["other"], 1)
-        self.assertEqual(data["last_basic_summary_full"]["modules"][0]["ready"], 1)
-        self.assertEqual(store.read(), summary)
-
-    def test_read_missing(self):
-        self.assertIsNone(SummaryStore(self.root).read())
-
-    def test_read_invalid(self):
-        (self.root / "state.json").write_text("not json", encoding="utf-8")
-        self.assertIsNone(SummaryStore(self.root).read())
-
-
-class TestStepWiring(TempDirCase):
-    def test_build_steps_binds_step_objects(self):
-        client = mock.Mock()
-        conn = mock.Mock()
-        dev = build_dev_env(mock.Mock(), SettingsStore(self.root))
-        steps = build_steps(client, conn, dev)
-        self.assertEqual(
-            [s["id"] for s in steps],
-            ["net.boostnet", "net.ninja", "net.conn", "ai.node", "ai.python", "ai.cli", "ai.env", "ai.hosts"],
-        )
-        self.assertIs(steps[2]["probe_fn"], conn.probe)
-        self.assertIs(steps[2]["apply_fn"], conn.apply)
-        # 绑定方法每次取属性都会新建对象，按「同一实例的同一函数」比较
-        self.assertEqual(steps[3]["probe_fn"], dev.node.probe)
-        self.assertEqual(steps[4]["apply_fn"], dev.python.apply)
-        self.assertEqual(steps[5]["apply_fn"], dev.cli.apply)
-        self.assertEqual(steps[6]["apply_fn"], dev.ai_env.apply)
-        self.assertEqual(steps[7]["apply_fn"], dev.hosts.apply)
 
 
 if __name__ == "__main__":

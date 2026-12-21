@@ -1,4 +1,4 @@
-// 执行页共用渲染片段：时间线行、任务队列行与用时格式（本次执行与历史详情共用）
+// 执行页共用渲染片段：时间线行、状态映射与用时格式（任务执行与历史详情共用）
 import { esc } from "../html.js";
 
 const TAGS = { plan: "PLAN", tool: "TOOL", ask: "ASK", ok: "OK", info: "INFO" };
@@ -15,18 +15,6 @@ export function timelineHtml(events) {
     .join("");
 }
 
-/** 任务队列行：items 为 [{state, title, meta}]，state 对应 .qi[data-state]。 */
-export function queueHtml(items) {
-  return (items || [])
-    .map(
-      (c) =>
-        '<li class="qi" data-state="' + esc(c.state || "pending") + '"><span class="qi-lamp"></span>' +
-        '<span class="qi-body"><span class="qi-title">' + esc(c.title) + '</span><span class="qi-meta">' +
-        esc(c.meta || "") + "</span></span></li>"
-    )
-    .join("");
-}
-
 /** 250000 → "4 分 10 秒"。 */
 export function formatDuration(ms) {
   const total = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
@@ -38,4 +26,56 @@ const CATEGORY_LAMPS = { done: "ok", skipped: "skipped" };
 /** 记录里的类别状态（done / skipped / pending）→ 界面指示灯状态（ok / skipped / pending）。 */
 export function categoryLamp(state) {
   return CATEGORY_LAMPS[state] || "pending";
+}
+
+const ACTIVE_TASK_STATES = new Set(["checking", "ready", "confirming", "executing"]);
+
+/** 任务状态 → 左侧任务行的显示状态（当前阶段统一显示为 current）。 */
+export function taskRowState(state) {
+  if (ACTIVE_TASK_STATES.has(state)) return "current";
+  return state || "pending";
+}
+
+/**
+ * 运行级状态 → 页面右上角的状态胶囊 { cls, label, pause }。
+ * idleTotal：未开始时用任务清单预览的总数（运行中用快照里的总数）。
+ */
+export function runPill(snap, idleTotal) {
+  const counts = (snap && snap.counts) || {};
+  const total = counts.total || idleTotal || 0;
+  const done = counts.done || 0;
+  const progress = done + " / " + total + " 已完成";
+  switch (snap && snap.status) {
+    case "checking":
+      return { cls: "active", label: "pi Agent 检查中 · " + progress, pause: true };
+    case "ready":
+      return snap.rerun && snap.current && snap.current.skipped_before
+        ? { cls: "active", label: "重新执行 · " + progress, pause: false }
+        : { cls: "pending", label: progress, pause: false };
+    case "confirming":
+      return { cls: "active", label: "等待你的确认 · " + progress, pause: true };
+    case "executing":
+      return { cls: "active", label: "pi Agent 执行中 · " + progress, pause: true };
+    case "paused":
+      return { cls: "pending", label: "已暂停 · " + progress, pause: false };
+    case "failed":
+      return { cls: "fault", label: (counts.failed || 1) + " 项未通过 · " + progress, pause: false };
+    case "finished":
+      return { cls: "ok", label: progress, pause: false };
+    case "stopped":
+      return { cls: "skipped", label: "已终止 · " + progress, pause: false };
+    default:
+      return { cls: "pending", label: "0 / " + total + " 已完成", pause: false };
+  }
+}
+
+/** 运行结果（记录里的 result）→ 胶囊 { cls, label }。 */
+export function resultPill(result, failedCount) {
+  const base =
+    {
+      completed: { cls: "ok", label: "已完成" },
+      rejected: { cls: "skipped", label: "含驳回" },
+      stopped: { cls: "fault", label: "已终止" },
+    }[result] || { cls: "skipped", label: "已终止" };
+  return failedCount ? { cls: "fault", label: base.label + " · 未通过 " + failedCount } : base;
 }

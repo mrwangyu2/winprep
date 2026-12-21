@@ -112,6 +112,8 @@ class HistoryStore:
                     "finished_at": record["finished_at"],
                     "duration_ms": record["duration_ms"],
                     "goal": record["goal"],
+                    "summary": record.get("summary") or record["goal"],
+                    "failed_count": int(record.get("failed_count") or 0),
                     "status": record["status"],
                     "result": result,
                     "counts": record["counts"],

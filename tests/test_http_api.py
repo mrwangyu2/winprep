@@ -136,19 +136,37 @@ class TestApiFacade(unittest.TestCase):
         handlers = rpc_handlers(self.api)
         for name in (
             "get_boot",
-            "probe_all",
-            "run_step",
-            "fix_all",
+            "setup_state",
+            "setup_run",
+            "setup_skip",
+            "net_state",
+            "net_run",
             "get_tasks_md",
+            "parse_tasks",
             "save_tasks_md",
+            "get_model_config",
             "save_model_config",
+            "reset_model_config",
             "test_model_config",
-            "agent_start",
-            "agent_state",
-            "agent_confirm",
-            "agent_pause",
+            "run_state",
+            "run_start",
+            "run_execute",
+            "run_confirm",
+            "run_skip",
+            "run_retry",
+            "run_pause",
+            "run_resume",
+            "run_stop",
+            "history_list",
+            "history_get",
+            "history_delete",
+            "history_clear",
+            "history_export",
+            "relaunch_admin",
         ):
             self.assertIn(name, handlers)
+        for gone in ("probe_all", "run_step", "fix_all", "agent_start", "agent_state", "agent_confirm", "agent_pause"):
+            self.assertNotIn(gone, handlers)
         self.assertFalse(any(name.startswith("_") for name in handlers))
 
 

@@ -1,21 +1,22 @@
 # 工欲 WinPrep · Windows 工作环境配置台
 
-按 Doop 画布「工欲 WinPrep · Windows 工作环境配置台」的精简版设计（页面：`精简版 · 本程序 + pi Agent`）用 **Python + pywebview** 实现的 Windows 桌面应用。
+按 Doop 画布「工欲 WinPrep · Windows 工作环境配置台」的**精简版 v2**（页面：`精简版 v2 · pi Agent 就绪`）用 **Python + pywebview** 实现的 Windows 桌面应用。
 
 > 名字取自「工欲善其事，必先利其器」。
 
-## 界面（对应 Doop 8 个 Frame / 4 个菜单）
+主界面只有两部分：**基础配置**（让 pi Agent 跑起来的 3 步向导）和 **AI 执行**（配置任务清单 + 让 pi Agent 一步一步、幂等地执行）。任务由真实的 pi Agent（`@earendil-works/pi-coding-agent`）执行，不是演示后端。
 
-| 菜单 | Frame | 说明 |
+## 界面（对应 Doop v2 的 16 个 Frame）
+
+| 菜单 | 页面状态 | 说明 |
 |---|---|---|
-| 首页 | 01 首页 · 本程序 + pi Agent | 基本配置概览（网络翻墙 / AI 与开发环境）+ 交给 AI 的自然语言输入框与示例任务 |
-| 基本配置 | 02 基本配置 · 网络与 AI | 8 个内置步骤的真实预检（已验证 / 待执行）、单步「执行」、查看详情、「重新预检全部」「验证并修复」；网络环境为翻墙配置（BoostNet、Ninja Desktop） |
-| AI 任务 | 04 AI 任务 · 任务清单 | 编辑 `data/winprep-agent-tasks.md`（语法高亮 + 行号），右侧实时解析结果与 Markdown 语法速查 |
-| AI 任务 | 05 AI 任务 · 模型连接 | 与任务清单同页的「模型连接」标签：Base URL / API Key / api-name、配置预览、测试连接、恢复默认、保存配置 |
-| 执行 | 03 执行 · 任务运行 | 「本次执行」标签：执行时间线（PLAN / TOOL / ASK / OK / INFO）、任务列表、写入前「需要你的确认」卡片（允许继续 / 驳回）、暂停 / 继续、编辑任务、模型连接入口；没有会话时显示「待开始」引导，不自动开跑 |
-| 执行 | 06 执行 · 历史记录 | 「历史记录」标签：按结果筛选（全部 / 已完成 / 含驳回 / 已终止）、每次运行的开始时间、目标、各类别结果、事件数、用时 |
-| 执行 | 07 执行 · 运行详情 | 单次运行的完整时间线、任务终态、记录信息（ID / 开始 / 结束 / 用时 / 事件）；删除记录、导出 Markdown、再次执行 |
-| 执行 | 08 执行 · 历史记录（空） | 没有任何记录时的引导 |
+| 基础配置 | 第 1 步 安装 pi Agent | 需要 Node.js；没有就先装（winget），再用 npm 全局安装 pi Agent，复检 `pi --version` |
+| 基础配置 | 第 2 步 模型连接 | 先确认 hosts 绑定（`ai.sohuno.com` / `api.ai.sohuno.com`），再测试模型接口；默认模型连不上时展开「改用 DeepSeek 官网」，粘贴自己的 API Key 后「测试并保存」 |
+| 基础配置 | 第 3 步 验证 pi Agent | 给 pi Agent 发一句话「你好，请用一句话介绍你自己」，把回答显示出来 |
+| 基础配置 | pi Agent 已就绪 | 3 步完成，主按钮「去 AI 执行」 |
+| AI 执行 | 任务配置 | 编辑 `data/winprep-agent-tasks.md`（语法高亮 + 行号），右侧实时解析结果与 Markdown 语法速查；「保存」后生效，不立即执行 |
+| AI 执行 | 任务执行 | 顶部准备条（网络翻墙 + 模型）；左侧任务列表（当前类别展开）；右侧当前任务卡：先检查 → 已完成则跳过 / 未完成则等「执行这一步」→ 需要时确认 → 执行；「pi Agent 执行信息」面板实时显示它在做什么；可暂停、终止；未通过可重试或跳过；可随时重新执行 |
+| AI 执行 | 历史记录 / 运行详情 / 空状态 | 每次运行的结果、用时与完整过程；可删除、清空、导出 Markdown |
 
 视觉完全沿用 Doop 画布的设计 Token：深墨绿底 `#101514` + 象牙白字 `#EFE9D8` + 信号琥珀 `#F2B544`，字体 Space Grotesk / Geist / JetBrains Mono。
 
@@ -50,16 +51,19 @@ build.cmd                      # 版本号取自 version.txt；也可以 build.c
 
 - 产物：`dist\WinPrep.exe`（单文件，自带 Python 和全部依赖，不需要装 Python）和 `dist\WinPrep-v<版本>-win64.zip`（发布包，里面只有 exe）
 - 做法与 Pulse 相同：`WinPrep.spec` 用 PyInstaller 打单文件、无控制台、不用 UPX；`web/`、默认任务清单和 pywebview 自带的 `lib` / `js` 一并打进去
-- 打包后只读资源从 PyInstaller 的解包目录读取；**运行数据写在 exe 旁边的 `data\` 目录**（任务清单、模型配置、运行记录、安装包），所以 exe 要放在可写目录
+- 打包后只读资源从 PyInstaller 的解包目录读取；**运行数据写在 exe 旁边的 `data\` 目录**（任务清单、模型配置、pi Agent 配置、运行记录、安装包），所以 exe 要放在可写目录
 - `build/` 和 `dist/` 已在 `.gitignore` 里；批处理文件按 `.gitattributes` 始终以 CRLF 检出（cmd.exe 读 LF 换行的中文批处理会解析错乱）
 
 ## 常见问题
 
 - **启动时提示无法连接后端 /「pywebview 未就绪」**
-  - 已修复：前端改为通过本地 HTTP 服务（`127.0.0.1` 随机端口 + 页面 token）调用 Python 后端，不再依赖 pywebview 的 JS API 注入时序；启动失败的概率问题已消除。
+  - 前端通过本地 HTTP 服务（`127.0.0.1` 随机端口 + 页面 token）调用 Python 后端，不依赖 pywebview 的 JS API 注入时序。
   - 请通过 `run.bat` 或 `python app.py` 启动，不要用浏览器直接打开 `web/index.html`。
   - 如窗口仍无法显示，请确认系统已安装 **Microsoft Edge WebView2 Runtime**（Windows 11 自带，Windows 10 可从微软官网安装），然后点击错误页上的「重试」。
   - `data/winprep-error.log` 会记录后端启动异常。
+- **提示需要管理员**：模型连接里的 hosts 写入、安装 Node.js 等需要管理员权限。不是管理员时，步骤卡上会多出「以管理员身份重启」按钮（会先结束进行中的运行，再以管理员身份重新打开 WinPrep）。
+- **pi Agent 已安装但找不到**：安装后当前会话的 PATH 没刷新，重新打开 WinPrep 再点「执行这一步」。
+- **没有 winget**：不会自动下载 Node.js，只提示原因和 `https://nodejs.org/` 下载地址，请手动安装后重试。
 - 界面字体已内置在 `web/fonts/`，不依赖外网加载 Google Fonts。
 
 ## 目录结构
@@ -76,84 +80,84 @@ winprep/
   diagnostics.py          前端就绪诊断记录（frontend_ready.json）
   window_control.py       窗口最小化 / 最大化 / 关闭
   smoke.py                WINPREP_SMOKE=1 冒烟模式
-  boot.py                 启动信息聚合（机器信息 / 基本配置 / 模型配置 / 默认目标）
-  basic_config.py         基本配置门面：步骤注册表、缓存、run_step / fix_all 编排
-  basic/                  基本配置实现：constants / settings / packages / detection / connectivity /
-                          winget_installer / client_installer / node_step / python_step /
-                          cli_tools_step / ai_env_step / hosts_step / steps / summary_builder / summary_store
-  model_config.py         模型连接配置存储与校验（base_url / api_key / api_name）
+  boot.py                 启动信息聚合（机器信息 / 向导占位状态 / 模型配置 / 翻墙占位状态 / 运行概览）
+  setup_wizard.py         基础配置：3 步向导（安装 pi Agent → 模型连接 → 验证 pi Agent）
+  net_prep.py             翻墙准备项（任务执行页顶部准备条里的一项）
+  elevate.py              管理员权限判断与「以管理员身份重启」
+  pi/                     pi Agent 适配层
+    agent_dir.py          data/pi-agent：models.json、settings.json、prompts/*.md 与子进程环境变量
+    command.py            解析 pi 可执行文件（npm 的 .cmd shim → node <cli.js>）与命令行
+    process.py            子进程：逐行读 stdout、排空 stderr、超时看门狗、杀进程树
+    events.py             JSONL 事件 → 时间线行；检查结论 / 执行结果的 JSON 解析；写命令黑名单
+    prompts.py            检查 / 执行 / 验证三段系统提示词
+    runner.py             PiRunner：available / verify / check / execute / cancel
+  model_config.py         模型连接配置存储、校验、测试状态与掩码
   model_client.py         OpenAI 兼容 Chat Completions 连通性探测
-  ai_tasks.py             AI 任务清单公共接口（解析 / 校验 / 保存）
+  ai_tasks.py             任务清单公共接口（解析 / 校验 / 保存）
   task_parser.py          Markdown 任务清单解析：行分类（classify_line）+ 状态推进
   task_repository.py      清单文件读写与默认模板加载（default_tasks.md）
-  default_tasks.md        默认 AI 任务清单模板
-  task_plan.py            清单 → 会话计划（执行类别 / 界面进度行 / 计数）
-  session.py              会话状态、全部状态迁移与对外快照
-  run_control.py          工作线程、停止标志与确认信号
-  agent.py                pi Agent 会话编排（启动 / 暂停 / 确认 / 线程）
-  demo_agent.py           演示用执行后端（按类别生成探测、确认卡片与结果文案）
-  agent_log.py            运行日志写入：会话结束（完成 / 终止）时存一条运行记录
-  run_record.py           会话 → 运行记录（字段、结果映射）与 Markdown 渲染
+  default_tasks.md        默认任务清单模板
+  task_plan.py            清单 → 扁平任务计划（每项：类别、名称、验收、这一步会做）
+  run_state.py            一次运行的状态（任务状态、时间线、快照；纯数据）
+  run_engine.py           任务执行引擎：工作线程 + 状态机 + 写历史
+  run_record.py           运行状态 → 运行记录（字段、结果映射）与 Markdown 渲染
   history.py              执行历史：记录的保存 / 列表 / 读取 / 删除 / 清空 / 导出，保留最近 50 条
+  basic/                  积木：constants / settings / packages / detection / connectivity /
+                          winget_installer / client_installer / node_step / hosts_step
   proc.py / winenv.py / machine.py / clock.py
                           Windows 命令执行、用户环境变量、本机信息、时间格式
 web/
-  index.html              单页骨架（窗口标题栏、侧栏、顶栏、4 个菜单；AI 任务与执行页各两个标签）
+  index.html              单页骨架（窗口标题栏、侧栏 2 项 + pi Agent 状态、顶栏、基础配置、AI 执行）
   style.css               设计 Token 与全部样式
   app.js                  前端入口（ES Module，加载 js/main.js）
-  js/                     api / diag / html / icons / ui / state / constants / router /
-                          markdown-highlight / markdown-parse / actions / download / main
-  js/views/               shell / home / basic / editor / editor-mechanics / parse-panel /
-                          model / aitabs / exec / exec-shell / agent / history / run-parts
+  js/                     api / diag / html / icons / ui / state / constants / router / mask /
+                          markdown-highlight / markdown-parse / download / main
+  js/views/               shell / setup / step-card / ai / editor / editor-mechanics / parse-panel /
+                          net-prep / run / history / run-parts
   fonts/                  内置的 Space Grotesk / Geist / JetBrains Mono 字体
 data/                     运行数据（首次启动自动创建）
-  winprep-agent-tasks.md  AI 任务清单（可在应用内或外部编辑器修改）
+  winprep-agent-tasks.md  任务清单（可在应用内或外部编辑器修改）
   model_config.json       pi Agent 模型连接配置（保存后生成；默认 Base URL / API Key / api-name 见下）
+  setup_state.json        基础配置的跳过标记、各步结果与验证回复
+  pi-agent/               pi Agent 的独立配置目录（models.json、settings.json、prompts/、work/）
   software_packages/      放置从 i1616 软件包合集（翻墙）下载的 BoostNet / Ninja Desktop 安装包
-  settings.json           可选：{"ai_api_key": "...", "software_packages_dir": "..."}
-  state.json              最近一次基本配置预检摘要
+  settings.json           可选：{"software_packages_dir": "..."}
   logs/agent-*.md         pi Agent 每次运行的记录（可读正文 + 末尾 JSON 记录数据块；执行历史的来源）
-tests/                    后端单元测试（unittest）、前后端解析器一致性测试与可选 UI 冒烟脚本
+tests/                    后端单元测试（unittest）、前后端一致性测试、UI 冒烟与截图脚本
 ```
 
-## 基本配置步骤（真实命令，均为用户点击后才执行）
+## 基础配置：3 步向导
 
-| 模块 | 步骤 | 预检（只读） | 执行 |
-|---|---|---|---|
-| 网络环境 01 | 安装 BoostNet 客户端 | 注册表卸载项 / 常见目录 / 命令中查找 BoostNet | 在 `data/software_packages` 查找 `*boostnet*.exe/.msi` 并运行安装，随后复检 |
-| 网络环境 02 | 安装 Ninja Desktop | 注册表卸载项 / 常见目录 / 命令中查找 Ninja Desktop | 在 `data/software_packages` 查找 `*ninja*desktop*.exe/.msi` 并运行安装，随后复检 |
-| 网络环境 03 | 验证翻墙连通性 | 访问 `https://www.google.com/generate_204`（超时 4 秒） | 复测连通性 |
-| AI 与开发 01 | 安装 Node.js LTS | `node -v` | `winget install OpenJS.NodeJS.LTS` |
-| AI 与开发 02 | 安装 Python 3.12 | `python --version`（要求 ≥ 3.12） | `winget install Python.Python.3.12` |
-| AI 与开发 03 | 安装 CLI 工具 | 检查 git / gh / pnpm / uv | winget 安装 git、gh；npm 安装 pnpm；pip 安装 uv |
-| AI 与开发 04 | 写入 AI 环境变量 | 读取用户环境变量 `AI_API_KEY` | 从 `WINPREP_AI_API_KEY` 或 `data/settings.json` 的 `ai_api_key` 取值，写入用户环境变量 |
-| AI 与开发 05 | 绑定 AI 服务域名 hosts | 读取 hosts 文件，检查 `ai.sohuno.com` / `api.ai.sohuno.com` 是否分别指向 `10.32.73.66` / `10.32.73.46` | 备份为 `hosts.winprep.bak` 后写入缺失或不一致的绑定（需要管理员权限） |
+每一步都先探测，已经满足的自动标为「已满足」；耗时操作在后台线程里跑，界面轮询日志。全部是用户点击「执行这一步」后才执行。
+
+| 步骤 | 探测（只读） | 执行 |
+|---|---|---|
+| 01 安装 pi Agent | `node -v`；`pi --version` | 没有 Node.js 时 `winget install OpenJS.NodeJS.LTS`（没有 winget 或失败时只给原因和 nodejs.org 地址）；`npm install -g @earendil-works/pi-coding-agent`；复检 |
+| 02 模型连接 | 读取 hosts 文件，检查 `ai.sohuno.com` / `api.ai.sohuno.com` 是否分别指向 `10.32.73.66` / `10.32.73.46`；读取模型配置的测试状态 | 缺少或绑错时备份为 `hosts.winprep.bak` 后写入（需要管理员）；测试模型接口；通过后把模型参数写进 `data/pi-agent` |
+| 03 验证 pi Agent | 读取上次验证的回复 | 用刚配好的模型给 pi Agent 发一句话，显示它的回答 |
 
 说明：
-- 预检全部只读；「执行」「验证并修复」才会运行安装/写入命令，每步执行后自动复检；已满足的步骤会被跳过。
-- **翻墙客户端安装包**：来源为 i1616 软件包合集 → 翻墙目录 `https://www.i1616.cn/tools/software_packets/%e7%bf%bb%e5%a2%99/`（当前需要 WebDAV 认证）。请把下载的 BoostNet / Ninja Desktop 安装包放进 `data/software_packages/`（或在 `data/settings.json` 用 `software_packages_dir` 指定目录）后点击「执行」；未找到安装包时会给出提示与来源地址。
-- **BoostNet / Ninja Desktop 的登录与订阅由用户自行完成**，程序只负责安装、检测与连通性验证。
-- 部分步骤依赖第三方工具（winget、npm、pip）；缺失时界面会给出明确失败原因。
-- `AI_API_KEY` 不会回显，预检只显示长度。
 
-## AI 任务 · 模型连接（pi Agent 模型参数）
+- **hosts 绑定不是独立步骤**，它是「模型连接」的第一步：默认模型 `api.ai.sohuno.com` 是内网地址，公网 DNS 查不到。
+- **DeepSeek 官网兜底**：默认模型连不上时，步骤卡展开「改用 DeepSeek 官网」（Base URL `https://api.deepseek.com`、模型 `deepseek-flash`），由用户粘贴自己的 API Key（申请地址 `https://platform.deepseek.com/api_keys`），点「测试并保存」测试通过才算完成。Key 只保存在本机。
+- **翻墙**在「任务执行」页顶部的准备条里：检查 BoostNet / Ninja Desktop 是否已安装 → 需要时运行 `data/software_packages` 里的安装包 → 验证海外站点连通性。登录、订阅与开启代理由用户自己完成。
+- **翻墙客户端安装包**：来源为 i1616 软件包合集 → 翻墙目录 `https://www.i1616.cn/tools/software_packets/%e7%bf%bb%e5%a2%99/`（当前需要 WebDAV 认证）。请把下载的安装包放进 `data/software_packages/`（或在 `data/settings.json` 用 `software_packages_dir` 指定目录）。
 
-「AI 任务」页包含两个标签：**任务清单**（Markdown 编辑）与 **模型连接**（模型参数）。模型连接默认值：
+## 模型连接（pi Agent 模型参数）
 
 | 字段 | 默认值 |
 |---|---|
 | Base URL | `https://api.ai.sohuno.com` |
-| API Key | `U7ncj4WxO9R7JbHO`（界面默认以 `U7nc••••••••••HO` 掩码显示，可点击眼睛查看/替换） |
+| API Key | `U7ncj4WxO9R7JbHO` |
 | api-name | `deepseek-flash` |
 
-- 保存配置：写入 `data/model_config.json`（仅保存在本机）；「恢复默认」还原本表默认值
-- 演示执行器不读取这份配置；接入真实 pi Agent 后按它调用模型
-- 测试连接：向 OpenAI 兼容接口（`{Base URL}/v1/chat/completions`，兼容直接带 `/v1` 或 `/chat/completions` 的地址）发送最小 Chat Completions 请求并显示延迟或错误
-- 入口：侧栏「AI 任务」→「模型连接」标签；「执行」页右上角「模型连接」按钮亦可直达
+- 配置保存在 `data/model_config.json`（仅保存在本机）。
+- 测试连接：向 OpenAI 兼容接口发送最小 Chat Completions 请求，显示延迟或错误。
+- 写入 pi Agent：`data/pi-agent/models.json` 的 provider `winprep` 指向测试通过的地址；**API Key 只经环境变量 `WINPREP_PI_API_KEY` 传给 pi 进程，不写进 `data/pi-agent` 里的任何文件**。
 
-## 默认 AI 任务清单（以本机为基线，按 AI 提示词写法）
+## 默认任务清单（以本机为基线，按 AI 提示词写法）
 
-`data/winprep-agent-tasks.md` 直接作为 pi Agent 的提示词使用，默认内容按本机盘点结果与 BCUninstaller 记录编写（共 250 行 · 3 个类别 · 38 项任务，其中 35 项执行、3 项排除）。每个任务用 `卸载：/ 安装：/ 停用：/ 清理：/ 配置：/ 设置：/ 方式：/ 说明：/ 验收：` 子项写清具体对象、命令与验收标准；安装项不写版本号，默认安装最新版：
+`data/winprep-agent-tasks.md` 直接作为 pi Agent 的任务清单，默认内容按本机盘点结果与 BCUninstaller 记录编写（共 250 行 · 3 个类别 · 38 项任务，其中 35 项执行、3 项排除）。每个任务用 `卸载：/ 安装：/ 停用：/ 清理：/ 配置：/ 设置：/ 方式：/ 说明：/ 验收：` 子项写清具体对象、命令与验收标准；安装项不写版本号，默认安装最新版：
 
 - **基线**：Windows 10 专业版 22H2 · 管理员 · x64 · zh-CN；已装程序 163 项、自启动项 15 项、C 盘可用 433 GB、用户 TEMP 约 24 GB
 - **卸载清单来源**：BCUninstaller 记录（`BCUninstaller.log`、`InfoCache.xml`）与本机现状（`Get-AppxPackage`、BCU 应用列表）核对，共 39 个包、均原为系统预装且当前用户下已不存在：
@@ -176,32 +180,36 @@ tests/                    后端单元测试（unittest）、前后端解析器�
   - 禁用不必要的后台服务（8 项；win10-optimize profile）：`DiagTrack`、`dmwappushservice`、`WSearch`、`SysMain`、`Spooler`、`WbioSrvc`、`RemoteRegistry`、`PcaSvc`，方式 `sc stop` + `sc config <服务> start= disabled`（本机 8 项当前均已是 Disabled / Stopped）
   - 禁用兼容性遥测评估（win10-optimize telemetry）：`HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat` → `AITEnable=0`、`DisableInventory=1`（本机两项均未设置，待写入；回滚删除这两个值）
   - 放宽 Windows 更新暂停上限（win10-optimize update_pause）：`HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings` → `FlightSettingsMaxPauseDays=36542`（默认 35；本机已为 36542）
-  - 网络优化（win10-optimize bandwidth）：`HKLM\SOFTWARE\Policies\Microsoft\Windows\Psched` → `NonBestEffortLimit=0`（解除 QoS 保留带宽）；`netsh int tcp set global autotuninglevel=experimental`（按内存大小选级：≥16 GB 选 experimental、≥4 GB 选 normal；本机 128 GB 内存，NonBestEffortLimit=0 与 experimental 均已生效）
+  - 网络优化（win10-optimize bandwidth）：`HKLM\SOFTWARE\Policies\Microsoft\Psched` → `NonBestEffortLimit=0`（解除 QoS 保留带宽）；`netsh int tcp set global autotuninglevel=experimental`（按内存大小选级：≥16 GB 选 experimental、≥4 GB 选 normal；本机 128 GB 内存，NonBestEffortLimit=0 与 experimental 均已生效）
   - 其余 8 项（每项含「设置 / 验收」）：关闭休眠与快速启动（当前均开启）；关闭遥测、广告 ID 与活动历史；电源计划保持「平衡」（已为平衡）；关闭 Game DVR 与后台录制（当前开启）；启用长路径与开发者模式（当前均为 0）；开启存储感知（当前关闭）；调整资源管理器与任务栏；排除「将 Windows Update 改为自动」（当前为手动）
 - **确认策略（4 条）**：每次写入/卸载/改注册表前确认；先只读检查、跳过已满足或已卸载项；卸载与删除前列出清单与影响范围；不卸载 BoostNet、NinjaDesktop、WireGuard、Docker、WSL、火绒安全、微信
 
-Doop 04 页设计同步：编辑器显示清单前 24 行 + 滚动条，页脚为「UTF-8 · Markdown · 250 行 · 显示 1–24 / 解析：3 个类别 · 35 项任务 · 3 项排除」，解析面板显示 `卸载清理 8 项 / 常用应用及配置 16 / 18 项 / 系统优化 11 / 12 项`。首页默认目标与 03 执行页示例同步为「按清单清理预装应用与卸载残留，按本机已装软件安装常用应用，配置开发环境并优化系统。」（03 页：`35 / 38 项待执行`、时间线「读取任务清单：3 个类别 · 35 项待执行 · 3 项排除」「生成计划：卸载清理 8 项 → 应用与配置 16 项 → 系统优化 11 项」、确认卡片「卸载 27 个预装应用」）。设计页示例里的「核对预装清单…」「生成卸载脚本…」是示例文案，演示后端不输出。
+## 任务执行：幂等、一步一步
 
-## pi Agent 执行
+每一项任务单独起一个 pi 进程，流程固定：
 
-`winprep/agent.py` 中的 `AgentRunner` 实现了一个与设计一致的执行会话，默认是**演示执行器**（不真正卸载/安装软件）：
+1. **先检查**（只读）：按清单里该项的「验收：」判断是否已经完成。
+   - 已完成 → 标为「已完成 · 跳过」，自动检查下一项。
+   - 未完成（或检查结果无法解析）→ 停下来，等你点「执行这一步」或「跳过这一步」。
+2. **确认**：pi 给出的计划会改动系统，或检查结果无法解析时，再确认一次（「允许继续 / 驳回」；驳回后该项记为已跳过）。
+3. **执行**：pi 按已确认的计划执行并复检；成功记「本次已完成」，失败记「未通过」（可「重试这一步」或「跳过这一步」）。
+4. **可重复**：随时可以「重新执行」——重新执行时先逐项检查，已完成的全部跳过，只停在没完成的那一项。
 
-- 读取并解析 `data/winprep-agent-tasks.md`，只处理 `- [x]` 的任务，忽略 `## 确认策略`
-- 运行由首页「交给 pi Agent」或历史记录的「再次执行」发起；打开「执行」页只显示「待开始」，不会自动开跑
-- 按类别生成时间线：`PLAN` 规划 → `TOOL` 只读检查 → `ASK` 请求确认（等待用户点击「允许继续 / 驳回」）→ `TOOL` 执行 → `OK` 完成
-- 驳回的类别标记为「已跳过」，继续下一个类别；支持暂停 / 继续；运行结束（完成 / 终止）时写入 `data/logs/agent-*.md`（清单里没有勾选任务时也写一条），进行中的运行不进历史
-- 接入真实 pi Agent：实现 `pre_tools(cat)` / `build_confirmation(cat)` / `execute(cat, cf, emit, sleep)` 三个方法的后端对象，构造 `AgentRunner(data_dir, backend=YourBackend())` 注入即可；会话、确认、暂停与轮询逻辑无需改动（状态迁移在 `session.py`，线程与确认信号在 `run_control.py`）。
+运行中可「暂停」（杀掉 pi 进程）；暂停后可以「继续」（从头重跑这一步）、「跳过这一步」或「终止本次运行」。窗口关闭时也会先终止运行。
+
+- **看得见**：当前任务卡里的「pi Agent 执行信息」面板实时显示 pi 的每一步（读取任务 → 只读检查 → 核对结果 → 已确认 → 逐项执行的命令与结果）。
+- **检查阶段只读**：检查只给 pi `read` / `ls` / `powershell`（找到 Git Bash 才加 `bash`）工具；每条命令先过写命令黑名单（`Remove-` / `Set-` / `Stop-` / `del` / `reg add` / `msiexec /x` 等），命中就杀进程并按未完成处理。
+- **执行阶段**：给 `read` / `write` / `edit` / `ls` / `powershell`；靠系统提示词约束在已确认的计划内，每条命令都进时间线。
+- **超时**：验证 90 秒、检查 180 秒、执行 1800 秒（无输出超过 45 / 90 / 300 秒也会中止）。
+- **重新执行很慢**：每项任务单独检查一次（通常 10–30 秒），35 项任务可能先花十分钟以上；自动检查期间会显示进度，可以暂停。
 
 ## 执行历史记录
 
-执行页的第二个标签「历史记录」回看以往运行（Doop 06 / 07 / 08 页）：
-
-- **记录文件**：`data/logs/agent-<id>.md`，每次运行结束（完成 / 终止）时写入。文件是可读正文（运行信息表、时间线、任务状态）加末尾「## 记录数据」里的 ```json 代码块；列表与详情只解析这个代码块，没有代码块的旧文件不会出现在历史里。
-- **记录字段**：`id`（`YYYYMMDDHHMMSSffffff`）、`started_at` / `finished_at`（`YYYY-MM-DD HH:MM:SS`）、`duration_ms`、`goal`、`status`（done / stopped）、`result`（completed 已完成 / rejected 含驳回 / stopped 已终止）、`counts`、`categories[]`（title / count_checked / count_total / state / meta）、`events[]`（time / kind / text）。
+- **记录文件**：`data/logs/agent-<id>.md`，每次运行结束（完成 / 终止）时写入。文件是可读正文（运行信息表、任务结果、时间线）加末尾「## 记录数据」里的 ```json 代码块；列表与详情只解析这个代码块。
+- **记录字段**：`id`（`YYYYMMDDHHMMSSffffff`）、`started_at` / `finished_at`、`duration_ms`、`summary`、`status`（done / stopped）、`result`（completed 已完成 / rejected 含驳回 / stopped 已终止）、`failed_count`、`counts`、`categories[]`、`tasks[]`、`events[]`。
 - **排序与保留**：按开始时间倒序；保留最近 50 条，超出时在保存后删除最旧的记录。
-- **操作**：删除记录、清空记录（均需二次确认）、导出 Markdown（下载该记录文件）、再次执行（用该记录的目标开始新一轮）。
+- **操作**：删除记录、清空记录（均需二次确认）、导出 Markdown。
 - **后端接口**（`/api/*`）：`history_list`、`history_get(id)`、`history_delete(id)`、`history_clear`、`history_export(id)`。
-- **前端**：`js/views/exec.js`（两个标签的切换）、`js/views/agent.js`（本次执行）、`js/views/history.js`（列表 / 详情 / 空状态）、`js/views/run-parts.js`（时间线与任务队列的共用渲染）。
 
 ## 测试
 
@@ -209,22 +217,18 @@ Doop 04 页设计同步：编辑器显示清单前 24 行 + 滚动条，页脚�
 python -m unittest discover -s tests
 ```
 
-覆盖（139 项）：
+覆盖：
 
-- 基本配置门面：预检摘要 / 单步执行 / 一键修复（使用可控假探针，不触碰真实系统）、安装期间只读摘要不被阻塞
-- 基本配置各模块：设置读取、安装包目录与查找、探测策略、客户端安装器、Node / Python / CLI / 环境变量 / hosts 绑定步骤、连通性、摘要构建与存储、步骤绑定
-- AI 任务清单：行分类、解析与校验（确认策略、子项、警告、结构错误）、默认清单内容
-- 前后端 Markdown 解析器一致性（`tests/test_markdown_parity.py`，需要 node；缺少时自动跳过）
-- 前端模块图加载（`tests/test_frontend_modules.py`：在 Node 里链接整个 `web/app.js` 模块图，捕获语法与 import / export 名称错误）
-- 历史类别状态映射（`tests/test_history_lamp.py`：列表与详情共用 `categoryLamp`）
-- API Key 掩码前后端一致性（`tests/test_mask_parity.py`：后端 `mask_key` 与前端 `maskKey` 对同一批 Key 结果相同）
-- pi Agent：会话状态迁移、运行控制、任务计划、演示后端、运行日志、完整会话流程（确认 / 驳回 / 暂停）与快照字段、暂停中结束落到终态、没有勾选任务也留痕、运行中重新开始不阻塞
-- 执行历史：运行记录字段与结果映射、Markdown 渲染与解析、列表 / 读取 / 导出 / 删除 / 清空、保留上限、无法解析的文件跳过、已完成与被取消的运行各自留痕
-- HTTP 层：路由分发、鉴权、参数解析、JSON 信封、异常映射、Api 门面
-- 模型连接配置：默认值 / 掩码 / 保存校验 / 恢复默认 / 候选端点
+- pi 适配层：agent 目录内容（断言 `data/pi-agent` 里不出现密钥明文）、命令行解析、事件映射与 JSON 解析、进程读行 / 超时 / 杀进程树
+- 基础配置向导与翻墙准备项（可控假探针，不触碰真实系统）
+- 任务计划、运行引擎（假 pi 脚本覆盖：连续跳过、停在未完成、确认 / 驳回、跳过、失败后重试 / 跳过、暂停 / 继续、终止写记录）
+- 任务清单解析、默认清单内容、运行记录与历史
+- 前后端 Markdown 解析器一致性、API Key 掩码一致性、前端模块图加载（需要 node；缺少时自动跳过）
+- HTTP 层与模型连接配置
 
-可选的前端冒烟脚本（会短暂打开窗口并自动关闭，依次检查首页、基本配置、AI 任务编辑器、模型连接标签、执行页待开始状态与确认流程、历史记录列表 / 筛选 / 详情 / 返回）：
+可选的界面检查（都注入假 pi，不启动任何 pi 进程、不改动系统）：
 
 ```bash
-python tests/ui_smoke.py
+python tests/ui_smoke.py          # 驱动真实窗口走一遍 v2 主流程并断言
+node tests/ui_shots.mjs [目录]     # 用无头 Edge 逐个状态截图（默认写到系统临时目录）
 ```

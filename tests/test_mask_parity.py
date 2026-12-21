@@ -1,6 +1,6 @@
 """API Key 掩码算法的前后端一致性校验（需要 node；缺少时跳过）。
 
-后端 `winprep.model_config.mask_key` 与前端 `web/js/views/model.js` 的 `maskKey` 是同一套规则的
+后端 `winprep.model_config.mask_key` 与前端 `web/js/mask.js` 的 `maskKey` 是同一套规则的
 两份实现（界面输入框与预览行用前端的，接口返回用后端的），这里保证两者对同一批 Key 给出相同结果。
 """
 
@@ -14,7 +14,7 @@ from winprep.model_config import mask_key
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
-MODULE = (ROOT / "web" / "js" / "views" / "model.js").as_uri()
+MODULE = (ROOT / "web" / "js" / "mask.js").as_uri()
 
 KEYS = ["U7ncj4WxO9R7JbHO", "abc", "", "1234567", "123456", "12345", "ab", "密钥密钥密钥密钥", " spaced key "]
 

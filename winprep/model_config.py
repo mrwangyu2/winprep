@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from pathlib import Path
 
 from .model_client import candidate_urls, probe_chat_completions
@@ -23,6 +24,9 @@ DEFAULTS = {
     "api_key": "U7ncj4WxO9R7JbHO",
     "api_name": "deepseek-flash",
 }
+
+_TEST_FIELDS = {"endpoint": "", "tested_ok": False, "tested_at": ""}
+_COMPLETIONS_SUFFIX = "/chat/completions"
 
 
 def mask_key(key: str) -> str:
@@ -62,22 +66,47 @@ class ModelConfig:
         self.data_dir = Path(data_dir)
         self.path = self.data_dir / CONFIG_FILENAME
 
+    def _read(self) -> dict:
+        if not self.path.exists():
+            return {}
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def _write(self, data: dict) -> None:
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
     def load(self) -> dict:
         cfg = dict(DEFAULTS)
-        if self.path.exists():
-            try:
-                data = json.loads(self.path.read_text(encoding="utf-8"))
-                if isinstance(data, dict):
-                    for key in DEFAULTS:
-                        val = data.get(key)
-                        if isinstance(val, str) and val.strip():
-                            cfg[key] = val.strip()
-            except Exception:
-                pass
+        data = self._read()
+        for key in DEFAULTS:
+            val = data.get(key)
+            if isinstance(val, str) and val.strip():
+                cfg[key] = val.strip()
         return cfg
+
+    def test_status(self) -> dict:
+        """最近一次连通性测试：测通的端点、是否通过、测试时间。"""
+        data = self._read()
+        return {
+            "endpoint": str(data.get("endpoint") or ""),
+            "tested_ok": bool(data.get("tested_ok")),
+            "tested_at": str(data.get("tested_at") or ""),
+        }
+
+    def pi_base_url(self) -> str:
+        """pi 的 models.json 里用的 baseUrl：测通的端点去掉 /chat/completions；没测过取首选候选。"""
+        endpoint = self.test_status()["endpoint"] or candidate_urls(self.load()["base_url"])[0]
+        if endpoint.endswith(_COMPLETIONS_SUFFIX):
+            return endpoint[: -len(_COMPLETIONS_SUFFIX)]
+        return endpoint.rstrip("/")
 
     def view(self) -> dict:
         cfg = self.load()
+        status = self.test_status()
         return {
             "base_url": cfg["base_url"],
             "api_key": cfg["api_key"],
@@ -85,6 +114,10 @@ class ModelConfig:
             "masked_key": mask_key(cfg["api_key"]),
             "defaults": dict(DEFAULTS),
             "defaults_masked_key": mask_key(DEFAULTS["api_key"]),
+            "endpoint": status["endpoint"],
+            "tested_ok": status["tested_ok"],
+            "tested_at": status["tested_at"],
+            "pi_base_url": self.pi_base_url(),
         }
 
     def save(self, base_url: str, api_key: str, api_name: str) -> dict:
@@ -96,11 +129,31 @@ class ModelConfig:
             "api_key": str(api_key).strip(),
             "api_name": str(api_name).strip(),
         }
-        self.data_dir.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(vals, ensure_ascii=False, indent=2), encoding="utf-8")
+        current = self.load()
+        data = self._read()
+        data.update(vals)
+        if any(vals[key] != current[key] for key in DEFAULTS):
+            data.update(_TEST_FIELDS)  # 连接参数变了，之前的测试结果作废
+        self._write(data)
         return {"ok": True, "errors": [], "config": self.view()}
 
     def reset(self) -> dict:
-        self.data_dir.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(DEFAULTS, ensure_ascii=False, indent=2), encoding="utf-8")
+        data = self._read()
+        data.update(DEFAULTS)
+        data.update(_TEST_FIELDS)
+        self._write(data)
+        return self.view()
+
+    def mark_tested(self, endpoint: str) -> dict:
+        """记下测通的端点（之后 pi 就用它）。"""
+        data = self._read()
+        endpoint = str(endpoint or "").strip()
+        data.update(
+            {
+                "endpoint": endpoint,
+                "tested_ok": bool(endpoint),
+                "tested_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            }
+        )
+        self._write(data)
         return self.view()

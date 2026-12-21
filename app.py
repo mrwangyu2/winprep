@@ -126,6 +126,10 @@ def main() -> None:
         raise
     finally:
         try:
+            server.api.engine.stop()  # 窗口关闭时结束进行中的运行（会杀掉 pi 进程并留痕）
+        except Exception:
+            pass
+        try:
             server.httpd.shutdown()
             server.httpd.server_close()
         except Exception:

@@ -1,8 +1,9 @@
-// 外壳：侧栏与顶栏的本机信息、导航、窗口按钮、弹窗关闭与致命错误页
+// 外壳：侧栏与顶栏的本机信息、pi Agent 状态、导航、窗口按钮、弹窗关闭与致命错误页
 import { apiProxy } from "../api.js";
-import { $, closeModal } from "../ui.js";
+import { $, closeModal, toast } from "../ui.js";
 import { esc } from "../html.js";
 import { navigate } from "../router.js";
+import { state } from "../state.js";
 
 export function applyMachineInfo(machine) {
   $("#sb-hostname").textContent = machine.hostname || "PC";
@@ -17,6 +18,56 @@ export function applyMachineInfo(machine) {
   tbAdmin.classList.toggle("ok", !!machine.admin);
   tbAdmin.classList.toggle("warn", !machine.admin);
   $("#tb-admin-text").textContent = machine.admin_label || (machine.admin ? "管理员已授权" : "标准用户");
+}
+
+/** 侧栏底部的 pi Agent 状态：配置中 · n / N / 已就绪 / 执行中 / 有 n 项未通过。 */
+export function applyPiStatus(setup, run) {
+  const el = $("#sb-pi");
+  const label = $("#sb-pi-label");
+  if (!el || !setup) return;
+  const pi = setup.pi || {};
+  const status = run && run.status;
+  const running = status === "checking" || status === "ready" || status === "confirming" || status === "executing";
+  let stateName = "active";
+  let text = "配置中 · " + setup.ready + " / " + setup.total;
+  if (running) {
+    stateName = "ok";
+    text = "执行中";
+  } else if (status === "paused") {
+    stateName = "ok";
+    text = "已暂停";
+  } else if (status === "failed") {
+    stateName = "ok";
+    text = "有 " + ((run.counts && run.counts.failed) || 1) + " 项未通过";
+  } else if (setup.all_done) {
+    stateName = "ok";
+    text = "已就绪";
+  }
+  el.dataset.state = stateName;
+  label.textContent = text;
+  label.title = pi.path || pi.error || "";
+}
+
+/** 按当前向导与运行状态刷新侧栏（向导页与任务执行页在重绘时调用）。 */
+export function refreshPiStatus() {
+  applyPiStatus(state.setup, state.run);
+}
+
+/** 以管理员身份重启 WinPrep（会先结束进行中的运行），随后关闭当前窗口。 */
+export async function relaunchAsAdmin() {
+  try {
+    const res = await apiProxy.relaunch_admin();
+    if (!res.ok) {
+      toast(res.message || "无法以管理员身份重启", "bad");
+      return;
+    }
+    toast("正在以管理员身份重启…", "ok");
+    setTimeout(() => {
+      Promise.resolve(apiProxy.window_control("close")).catch(() => {});
+    }, 900);
+  } catch (e) {
+    toast("重启失败：" + e.message, "bad");
+  }
 }
 
 export function bindShellEvents() {

@@ -1,6 +1,5 @@
-// AI 任务 · 任务清单编辑器：加载/保存、脏状态与输入事件
-// （行号/高亮/滚动同步在 editor-mechanics.js，解析面板在 parse-panel.js；
-//   「保存并重新规划」「取消」两个跨视图工作流由 main.js 绑定）
+// AI 执行 · 任务配置：任务清单编辑器（加载/保存、脏状态与输入事件）
+// （行号/高亮/滚动同步在 editor-mechanics.js，解析面板在 parse-panel.js）
 import { apiProxy } from "../api.js";
 import { state } from "../state.js";
 import { $, showModal, toast } from "../ui.js";
@@ -18,6 +17,8 @@ export function updateAiState() {
     stateEl.className = "ed-state" + (dirty ? "" : " saved");
     stateEl.innerHTML = '<span class="ed-dot"></span>' + (dirty ? "未保存" : "已保存");
   }
+  const cancel = $("#ai-cancel-btn");
+  if (cancel) cancel.disabled = !dirty;
 }
 
 export async function loadTasksMd() {
@@ -50,7 +51,7 @@ export async function enterAiTasks() {
   }
 }
 
-/** 校验并保存清单；成功返回 true（不会启动执行，由调用方决定后续动作）。 */
+/** 校验并保存清单；成功返回 true。只保存，不执行。 */
 export async function saveTasksMd() {
   const input = $("#ed-input");
   const content = input.value;
@@ -75,8 +76,19 @@ export async function saveTasksMd() {
   state.mdSaved = content;
   state.mdDirty = false;
   updateAiState();
-  toast("已保存，AI 将按新清单执行", "ok");
+  toast("已保存 · 任务执行时按这份清单逐项检查", "ok");
   return true;
+}
+
+/** 放弃未保存的修改，回到已保存的内容。 */
+export async function discardTasksMd() {
+  if (!state.mdDirty) return;
+  try {
+    await loadTasksMd();
+    toast("已放弃未保存的修改");
+  } catch (e) {
+    toast("读取任务清单失败：" + e.message, "bad");
+  }
 }
 
 export function bindEditorEvents() {
@@ -98,7 +110,7 @@ export function bindEditorEvents() {
   });
   input.addEventListener("scroll", syncEditorScroll);
   const onCaret = () => {
-    if (state.view === "aitasks") scheduleRender();
+    if (state.view === "ai" && state.aiTab === "config") scheduleRender();
   };
   input.addEventListener("keyup", onCaret);
   input.addEventListener("click", onCaret);
@@ -112,6 +124,18 @@ export function bindEditorEvents() {
       state.mdDirty = input.value !== state.mdSaved;
       updateAiState();
       scheduleRender();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      saveTasksMd().catch((err) => toast("保存失败：" + err.message, "bad"));
     }
   });
+
+  $("#ai-save-btn").addEventListener("click", async () => {
+    try {
+      await saveTasksMd();
+    } catch (e) {
+      toast("保存失败：" + e.message, "bad");
+    }
+  });
+  $("#ai-cancel-btn").addEventListener("click", discardTasksMd);
 }
