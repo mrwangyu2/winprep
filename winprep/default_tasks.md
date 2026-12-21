@@ -38,7 +38,7 @@
   - 卸载：电影和电视（Microsoft.ZuneVideo）
   - 方式：Remove-AppxPackage 按包名逐个卸载，失败项再用 BCUninstaller 静默处理
   - 说明：截图、计算器、画图仍有 System32 经典版可用，需要 UWP 版请取消勾选
-  - 验收：Get-AppxPackage 不再返回上述包名，逐项记录成功或失败原因
+  - 验收：当前用户下 Get-AppxPackage 不再返回上述包名（-AllUsers 里 Staged 的系统预装包不算「还在」），逐项记录成功或失败原因
 - [x] 卸载应用商店与 Xbox 组件（9 项；BCU 已卸载项）
   - 卸载：Microsoft Store（Microsoft.WindowsStore）
   - 卸载：App Installer / winget（Microsoft.DesktopAppInstaller）

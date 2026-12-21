@@ -7,7 +7,7 @@ import { esc } from "../html.js";
 import { ICONS } from "../icons.js";
 import { refreshPiStatus } from "./shell.js";
 import { stepCardHtml, todoHtml, checkRowHtml, resultHtml, checksHtml } from "./step-card.js";
-import { timelineHtml, taskRowState, runPill } from "./run-parts.js";
+import { timelineHtml, lineText, taskRowState, runPill } from "./run-parts.js";
 import { enterNet, leaveNet, renderNet } from "./net-prep.js";
 
 const ACTIONS = {
@@ -183,7 +183,9 @@ function skeletonHtml(cur, total, rerun) {
     '<div id="tc-skip"></div><div id="tc-check"></div><div id="tc-plan"></div>' +
     '<div class="xl" id="tc-log" hidden>' +
     '<div class="xl-head"><span class="xl-title">pi Agent 执行信息</span>' +
-    '<span class="xl-live" id="tc-live"><span class="xl-dot"></span><span id="tc-live-text"></span></span></div>' +
+    '<span class="xl-right"><button class="xl-copy" id="tc-copy" data-act="copy-log" ' +
+    'title="复制全部执行信息">复制</button>' +
+    '<span class="xl-live" id="tc-live"><span class="xl-dot"></span><span id="tc-live-text"></span></span></span></div>' +
     '<div class="xl-lines" id="tc-lines"></div><div class="xl-foot" id="tc-foot"></div>' +
     "</div></div>" +
     '<div class="sc-result" id="tc-result"></div>' +
@@ -472,6 +474,52 @@ function loadPreview() {
     });
 }
 
+/** 把当前任务的执行信息（整段时间线）复制到剪贴板。 */
+async function copyLog() {
+  const cur = (state.run && state.run.current) || null;
+  const lines = (cur && cur.log) || [];
+  const text = lines.map(lineText).join("\n");
+  if (!text) {
+    toast("还没有可复制的执行信息");
+    return;
+  }
+  let ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch (e) {
+    /* 退回到选区复制 */
+  }
+  if (!ok) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+    document.body.appendChild(area);
+    area.select();
+    try {
+      ok = document.execCommand("copy");
+    } catch (e) {
+      ok = false;
+    }
+    area.remove();
+  }
+  if (!ok) {
+    toast("复制失败 · 请用鼠标选中文字后按 Ctrl+C", "bad");
+    return;
+  }
+  toast("已复制 " + lines.length + " 行执行信息", "ok");
+  const btn = $("#tc-copy");
+  if (btn) {
+    btn.textContent = "已复制";
+    setTimeout(() => {
+      if (document.body.contains(btn)) btn.textContent = "复制";
+    }, 1200);
+  }
+}
+
 export function bindRunEvents() {
   const onClick = (e) => {
     const btn = e.target.closest("[data-act]");
@@ -479,6 +527,7 @@ export function bindRunEvents() {
     const name = btn.dataset.act;
     if (name === "open-history") emit("history:open");
     else if (name === "go-config") emit("ai:config");
+    else if (name === "copy-log") copyLog();
     else if (name === "run-confirm") act(name, btn.dataset.arg === "1");
     else act(name);
   };

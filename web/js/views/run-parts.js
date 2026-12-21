@@ -15,6 +15,11 @@ export function timelineHtml(events) {
     .join("");
 }
 
+/** 一行时间线的纯文本（复制用）："10:07:07 PLAN 读取任务：任务三"。 */
+export function lineText(ev) {
+  return ev.time + " " + (TAGS[ev.kind] || "INFO") + " " + ev.text;
+}
+
 /** 250000 → "4 分 10 秒"。 */
 export function formatDuration(ms) {
   const total = Math.max(0, Math.floor((Number(ms) || 0) / 1000));

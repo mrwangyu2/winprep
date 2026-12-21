@@ -324,6 +324,8 @@ def drive(window, server, report: Report) -> None:
         "logHidden:document.getElementById('tc-log').hidden,"
         "lines:document.querySelectorAll('#tc-lines .al').length,"
         "live:document.getElementById('tc-live-text').textContent,"
+        "copy:!!document.getElementById('tc-copy'),"
+        "selectable:getComputedStyle(document.getElementById('tc-lines')).userSelect,"
         "pause:!document.getElementById('ai-exec-pause').hidden,"
         "buttons:Array.from(document.querySelectorAll('#tc-foot .cfbar button')).map(function(b){return b.textContent;}),"
         "pill:document.querySelector('#ai-exec-status .pill').textContent,"
@@ -335,8 +337,24 @@ def drive(window, server, report: Report) -> None:
         and not confirm.get("logHidden") and confirm.get("lines", 0) >= 3
         and confirm.get("live", "").startswith("等待确认") and confirm.get("pause") and not confirm.get("execute")
         and confirm.get("buttons") == ["允许继续", "驳回"]
+        and confirm.get("copy") and confirm.get("selectable") == "text"
         and confirm.get("pill") == "等待你的确认 · 2 / 4 已完成",
         confirm,
+    )
+
+    # 5b) 复制执行信息：点「复制」后提示已复制，按钮短暂变成「已复制」
+    click(window, "#tc-copy")
+    time.sleep(0.8)
+    copied = snapshot(
+        window,
+        "{toast:(document.querySelector('#toast-root .toast:last-child')||{}).textContent||'',"
+        "btn:document.getElementById('tc-copy').textContent,"
+        "errors:window.__winprepErrors||[]}",
+    )
+    report.check(
+        "exec_copy",
+        copied.get("toast", "").startswith("已复制") and copied.get("btn") == "已复制" and not copied.get("errors"),
+        copied,
     )
 
     # 6) 允许继续 → 正在执行（执行信息可见）→ 全部完成

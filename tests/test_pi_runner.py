@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+from winprep.pi.prompts import CHECK_SYSTEM
 from winprep.pi.runner import PiRunner
 
 
@@ -83,6 +84,18 @@ class CheckVerdictCase(unittest.TestCase):
         self.assertFalse(res["parsed"])
         self.assertEqual(res["verdict"]["verdict"], "not_done")
         self.assertEqual(res["error"], "pi 异常退出")
+
+
+class CheckScopeRule(unittest.TestCase):
+    def test_prompt_says_staged_packages_do_not_count_as_present(self):
+        self.assertIn("-AllUsers", CHECK_SYSTEM)
+        self.assertIn("Staged", CHECK_SYSTEM)
+        self.assertIn("以当前用户", CHECK_SYSTEM)
+
+    def test_default_list_scopes_acceptance_to_current_user(self):
+        text = (Path(__file__).resolve().parents[1] / "winprep" / "default_tasks.md").read_text(encoding="utf-8")
+        self.assertIn("验收：当前用户下 Get-AppxPackage 不再返回上述包名", text)
+        self.assertNotIn("验收：Get-AppxPackage 不再返回上述包名", text)
 
 
 if __name__ == "__main__":
