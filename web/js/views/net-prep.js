@@ -23,7 +23,7 @@ function stripHtml(net, model) {
   const m = model || {};
   const modelText = m.api_name ? m.api_name + " · " + hostOf(m.base_url) : "尚未配置";
   // 卡片展开时不再显示「配置」按钮（由卡片里的「先跳过」收起）
-  const action = state.netOpen ? "" : '<button class="btn secondary sm" data-act="net-toggle">配置</button>';
+  const action = state.netOpen ? "" : '<button class="btn ghost sm" data-act="net-toggle">配置</button>';
   return (
     '<span class="ps-ic">' + ICONS.globe + '</span><span class="ps-name">网络（翻墙）</span><span class="ps-dot"></span>' +
     '<span class="ps-val">' + esc(label) + "</span>" + action + '<span class="ps-gap"></span>' +

@@ -7,7 +7,7 @@ import { esc } from "../html.js";
 import { ICONS } from "../icons.js";
 import { refreshPiStatus } from "./shell.js";
 import { stepCardHtml, todoHtml, checkRowHtml, resultHtml, checksHtml } from "./step-card.js";
-import { timelineHtml, lineText, taskRowState, runPill } from "./run-parts.js";
+import { timelineHtml, lineText, taskRowState, runPill, progressText } from "./run-parts.js";
 import { enterNet, leaveNet, renderNet } from "./net-prep.js";
 
 const ACTIONS = {
@@ -67,7 +67,7 @@ function taskRowHtml(task) {
   );
 }
 
-function taskListHtml(snap) {
+function taskListHtml(snap, focus = false) {
   const idle = snap.status === "idle";
   const cats = idle ? preview.categories : snap.categories || [];
   const tasks = idle ? preview.tasks : snap.tasks || [];
@@ -77,6 +77,11 @@ function taskListHtml(snap) {
     return '<div class="tasks-empty">' + esc(text) + "</div>";
   }
   let html = "";
+  if (focus) {
+    html +=
+      '<div class="tasks-head"><div class="panel-head"><span class="panel-title">任务进度</span>' +
+      '<span class="panel-meta">' + esc(progressText(snap.counts)) + "</span></div></div>";
+  }
   let offset = 0;
   cats.forEach((cat, ci) => {
     // 当前类别展开；全部完成后保留第一个类别展开，方便回看每项的结果
@@ -298,6 +303,25 @@ function renderLog(cur) {
   }
 }
 
+/** 「连续执行」开关（页头右侧与聚焦布局的卡片右上角共用）。 */
+function autoSwitchHtml(checked) {
+  return (
+    '<label class="csw"><input type="checkbox" class="csw-box" role="switch"' + (checked ? " checked" : "") +
+    '><span class="csw-text"><span class="csw-label">连续执行</span></span></label>'
+  );
+}
+
+function runctlHtml(snap) {
+  const canPause = ["checking", "confirming", "executing"].includes(snap.status);
+  const canStop = !TERMINAL.has(snap.status);
+  return (
+    autoSwitchHtml(!!snap.continuous) +
+    '<span class="runctl-sep"></span><span class="runctl-tag">本次执行</span>' +
+    '<button class="btn ghost sm" data-act="run-pause"' + (canPause ? "" : " disabled") + ">" + ICONS.pause + "暂停</button>" +
+    (canStop ? '<button class="btn danger sm" data-act="run-stop">' + ICONS.stop + "终止</button>" : "")
+  );
+}
+
 function renderCurrentCard(snap) {
   const host = $("#task-card");
   const cur = snap.current;
@@ -370,6 +394,15 @@ export function renderRun() {
   if (!snap) return;
   refreshPiStatus();
 
+  // 任务未通过时使用执行聚焦布局（隐藏侧栏、顶栏、页头、标签、准备条与页脚）
+  const focus =
+    snap.status === "failed" &&
+    state.aiPage === "main" &&
+    state.aiTab === "exec" &&
+    !state.netOpen;
+  const app = document.querySelector(".app");
+  if (app) app.dataset.exec = focus ? "focus" : "";
+
   const base = runPill(snap, snap.status === "idle" ? preview.total : 0);
   let pill = base;
   let sub = HERO_SUB;
@@ -382,9 +415,15 @@ export function renderRun() {
         : NET_SUB;
   }
   patch($("#ai-exec-pill"), '<span class="pill ' + pill.cls + '">' + esc(pill.label) + "</span>");
+  patch($("#ai-exec-csw"), autoSwitchHtml(!!snap.continuous));
   $("#ai-exec-pause").hidden = !pill.pause;
   $("#ai-exec-sub").textContent = sub;
-  patch($("#task-list"), taskListHtml(snap));
+  patch($("#task-list"), taskListHtml(snap, focus));
+  const ctl = $("#exec-runctl");
+  if (ctl) {
+    ctl.hidden = !focus;
+    patch(ctl, focus ? runctlHtml(snap) : "");
+  }
   renderCurrentCard(snap);
   renderExecFoot();
 }
@@ -430,20 +469,24 @@ async function poll() {
   }
 }
 
-async function act(name, arg) {
-  const method = ACTIONS[name];
-  if (!method) return;
+/** 调用一个运行接口并应用返回的快照；失败时提示，并按后端状态重绘（开关会弹回原状）。 */
+async function call(method, label, arg) {
   try {
     // 不传多余的参数：接口按位置接收，多的 null 会被后端拒绝
     const res = arg === undefined ? await apiProxy[method]() : await apiProxy[method](arg);
     if (res && res.state) state.run = res.state;
     if (res && !res.ok && res.message) toast(res.message, "bad");
-    renderRun();
-    ensurePolling();
   } catch (e) {
-    window.__winprepErrors.push("run:" + name + ": " + e.message);
+    window.__winprepErrors.push("run:" + label + ": " + e.message);
     toast("操作失败：" + e.message, "bad");
   }
+  renderRun();
+  ensurePolling();
+}
+
+function act(name, arg) {
+  const method = ACTIONS[name];
+  if (method) call(method, name, arg);
 }
 
 function buildPreview(parsed) {
@@ -544,6 +587,14 @@ export function bindRunEvents() {
   };
   $("#task-card").addEventListener("click", onClick);
   $("#ai-exec-status").addEventListener("click", onClick); // 页面右上角的「暂停」
+  $("#exec-runctl").addEventListener("click", onClick); // 聚焦布局卡片右上角的操作
+  const onChange = (e) => {
+    if (e.target && e.target.classList && e.target.classList.contains("csw-box")) {
+      call("run_continuous", "continuous", !!e.target.checked);
+    }
+  };
+  $("#ai-exec-status").addEventListener("change", onChange);
+  $("#exec-runctl").addEventListener("change", onChange);
   on("net:changed", renderExecFoot);
 }
 
@@ -565,5 +616,12 @@ export function enterExec() {
 }
 
 export function leaveExec() {
+  const app = document.querySelector(".app");
+  if (app) app.dataset.exec = "";
+  const ctl = $("#exec-runctl");
+  if (ctl) {
+    ctl.hidden = true;
+    patch(ctl, "");
+  }
   leaveNet();
 }

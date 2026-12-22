@@ -41,15 +41,19 @@ export function taskRowState(state) {
   return state || "pending";
 }
 
+/** "2 / 4 已完成"：已完成 / 总数（未开始时总数取任务清单预览的 idleTotal）。 */
+export function progressText(counts, idleTotal) {
+  const c = counts || {};
+  return (c.done || 0) + " / " + (c.total || idleTotal || 0) + " 已完成";
+}
+
 /**
  * 运行级状态 → 页面右上角的状态胶囊 { cls, label, pause }。
  * idleTotal：未开始时用任务清单预览的总数（运行中用快照里的总数）。
  */
 export function runPill(snap, idleTotal) {
   const counts = (snap && snap.counts) || {};
-  const total = counts.total || idleTotal || 0;
-  const done = counts.done || 0;
-  const progress = done + " / " + total + " 已完成";
+  const progress = progressText(counts, idleTotal);
   switch (snap && snap.status) {
     case "checking":
       return { cls: "active", label: "pi Agent 检查中 · " + progress, pause: true };
@@ -70,7 +74,7 @@ export function runPill(snap, idleTotal) {
     case "stopped":
       return { cls: "skipped", label: "已终止 · " + progress, pause: false };
     default:
-      return { cls: "pending", label: "0 / " + total + " 已完成", pause: false };
+      return { cls: "pending", label: progress, pause: false };
   }
 }
 

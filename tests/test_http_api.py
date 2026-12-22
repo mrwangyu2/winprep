@@ -157,6 +157,7 @@ class TestApiFacade(unittest.TestCase):
             "run_pause",
             "run_resume",
             "run_stop",
+            "run_continuous",
             "history_list",
             "history_get",
             "history_delete",

@@ -15,7 +15,7 @@
 | 基础配置 | 第 3 步 验证 pi Agent | 给 pi Agent 发一句话「你好，请用一句话介绍你自己」，把回答显示出来 |
 | 基础配置 | pi Agent 已就绪 | 3 步完成，主按钮「去 AI 执行」 |
 | AI 执行 | 任务配置 | 编辑 `data/winprep-agent-tasks.md`（语法高亮 + 行号），右侧实时解析结果与 Markdown 语法速查；「保存」后生效，不立即执行 |
-| AI 执行 | 任务执行 | 顶部准备条（网络翻墙 + 模型）；左侧任务列表（当前类别展开）；右侧当前任务卡：先检查 → 已完成则跳过 / 未完成则等「执行这一步」→ 需要时确认 → 执行；「pi Agent 执行信息」面板实时显示它在做什么；可暂停、终止；未通过可重试或跳过；可随时重新执行 |
+| AI 执行 | 任务执行 | 顶部准备条（网络翻墙 + 模型）；左侧任务列表（当前类别展开）；右侧当前任务卡：先检查 → 已完成则跳过 / 未完成则等「执行这一步」→ 需要时确认 → 执行；「pi Agent 执行信息」面板实时显示它在做什么；标题右侧「连续执行」开关与「暂停」；可暂停、终止；未通过时进入执行聚焦布局（隐藏侧栏 / 顶栏 / 页头 / 标签 / 准备条，卡片右上角为连续执行 / 暂停 / 终止），可重试或跳过；可随时重新执行 |
 | AI 执行 | 历史记录 / 运行详情 / 空状态 | 每次运行的结果、用时与完整过程；可删除、清空、导出 Markdown |
 
 视觉完全沿用 Doop 画布的设计 Token：深墨绿底 `#101514` + 象牙白字 `#EFE9D8` + 信号琥珀 `#F2B544`，字体 Space Grotesk / Geist / JetBrains Mono。
@@ -157,7 +157,7 @@ tests/                    后端单元测试（unittest）、前后端一致性�
 
 ## 默认任务清单（以本机为基线，按 AI 提示词写法）
 
-`data/winprep-agent-tasks.md` 直接作为 pi Agent 的任务清单，默认内容按本机盘点结果与 BCUninstaller 记录编写（共 257 行 · 3 个类别 · 39 项任务，其中 36 项执行、3 项排除）。每个任务用 `卸载：/ 安装：/ 停用：/ 清理：/ 配置：/ 设置：/ 方式：/ 说明：/ 验收：` 子项写清具体对象、命令与验收标准；安装项不写版本号，默认安装最新版（软件已存在时会先核对是否是最新稳定版，不是则按升级处理）：
+`data/winprep-agent-tasks.md` 直接作为 pi Agent 的任务清单，默认内容按本机盘点结果与 BCUninstaller 记录编写（共 267 行 · 3 个类别 · 41 项任务，其中 38 项执行、3 项排除）。每个任务用 `卸载：/ 安装：/ 停用：/ 清理：/ 配置：/ 设置：/ 方式：/ 说明：/ 验收：` 子项写清具体对象、命令与验收标准；安装项不写版本号，默认安装最新版（软件已存在时会先核对是否是最新稳定版，不是则按升级处理）：
 
 - **基线**：Windows 10 专业版 22H2 · 管理员 · x64 · zh-CN；已装程序 163 项、自启动项 15 项、C 盘可用 433 GB、用户 TEMP 约 24 GB
 - **卸载清单来源**：BCUninstaller 记录（`BCUninstaller.log`、`InfoCache.xml`）与本机现状（`Get-AppxPackage`、BCU 应用列表）核对，共 39 个包、均原为系统预装且当前用户下已不存在：
@@ -167,7 +167,7 @@ tests/                    后端单元测试（unittest）、前后端一致性�
   - BCU 日志失败项：jq 1.8.2（winget 缺失，仍在 WinGet Packages）、AWSCLIV2（卸载失败，目录已不存在）、Subscribed content（报错 59）、Decreased Wallpaper quality（报错 59）→ 单列「重试 BCUninstaller 日志中的失败项」
   - 其余清理：Edge / Chrome 自动更新任务与 GoogleUpdater 缓存；自启动项（停用 eM Client、Pulse 温度传感器、GhostDownloader、Chrome、Edge，清理失效的 eM Client / Netbird / Pulse 的 Run 键，保留 uTools、Docker Desktop、NinjaDesktop、RustDesk Tray、new-api.lnk、start-dsh.vbs 与系统托盘）；禁用 PlatformExperiencesHelper_* 三项计划任务并确认 DiagTrack 停用；清理用户 TEMP 约 24 GB 与缓存
 - **卸载清理（8 项）**：卸载预装应用（27 项）；卸载应用商店与 Xbox 组件（9 项）；卸载预装系统扩展（3 项）；重试 BCU 日志失败项；移除浏览器更新任务与残留；精简自启动项；禁用遥测类计划任务；清理临时文件与缓存
-- **常用应用及配置（19 项，17 项执行 / 2 项排除）**：安装清单取自本机已装软件（BCU 应用列表 + 注册表核对），共 11 组 39 款安装，外加 4 项终端与 AI 代理配置和 1 组自研桌面应用，子项写清 winget id / 官网 / GitHub Releases 下载地址或配置命令：
+- **常用应用及配置（21 项，19 项执行 / 2 项排除）**：安装清单取自本机已装软件（BCU 应用列表 + 注册表核对），共 11 组 39 款安装，外加 4 项终端与 AI 代理配置和 1 组自研桌面应用，子项写清 winget id / 官网 / GitHub Releases 下载地址或配置命令：
   - 终端：App Installer（winget）、Windows Terminal、PowerShell；浏览器与通讯：Chrome、微信、Betterbird；笔记与效率：Obsidian、为知笔记、uTools；开发工具：VS Code、Git、Node、pnpm、Python、uv；Rust 与编辑器：Rustup、Zed Preview；容器与 WSL：WSL2 Ubuntu（最新 LTS）、Docker Desktop；系统与网络：火绒、RustDesk、WireGuard、AutoHotkey、PuTTY、MobaXterm、BCUninstaller；命令行与硬件：jq、ripgrep、FFmpeg、GPU-Z、Ghost Downloader、图吧工具箱
   - 配置：VS Code 扩展与设置同步、Git 身份 `mrwangyu2` 与当前邮箱、7-Zip 写入 PATH
   - AI 编程与终端增强：Claude Code CLI（winget: Anthropic.ClaudeCode / npm）、OpenSSH 客户端与服务器（系统可选功能）、psmux（winget: marlocarlo.psmux）
@@ -175,6 +175,7 @@ tests/                    后端单元测试（unittest）、前后端一致性�
   - 下载地址：优先 GitHub Releases（claude-code、psmux、ReadAny、RustDesk、Ghost Downloader、PowerToys）；XMeters 与 WireGuard 用官网，OpenSSH 用系统可选功能；RustDesk 已从 winget 社区仓库下架，改用 GitHub Releases
   - 终端与 AI 代理配置（4 项，按本机现状）：Windows Terminal 快捷键与标签栏颜色（`keybindings` 31 条、`theme=dark-dim`、标签栏 `#101010`）；pi Agent（`@earendil-works/pi-coding-agent`，`models.json` / `settings.json`）；psmux 主题 10 款（当前 warm-burnout）；Claude Code 的 Doop MCP（用户级 `http://localhost:4300/mcp`）
   - 自研桌面应用：Pulse（GitHub `mrwangyu2/pulse-monitor` 最新发布包 `Pulse-*-win64.zip`）、Four Symbols（本机源码 `C:\frank\develop\four_symbols`，`build.cmd` 打包）；VoiceHub 本机已装 0.7.0 但没找到官方下载地址，暂列排除项
+  - 自动化与按键：以管理员身份运行 AutoHotkey 快捷脚本 `C:\frank\tools\my_operations.ahk`（LWin+J/K 切换窗口、LWin+Q 关闭窗口、Ctrl+H/J/K/L 方向键）；运行 `C:\frank\tools\mapkeyboard\MapKeyboard.exe` 切换按键（写入 Scancode Map，重启后生效）
   - 排除「安装企业微信」（本机未安装，按需勾选）
 - **系统优化（12 项，11 项执行 / 1 项排除）**：其中 4 项参考 `C:\frank\develop\win10-optimize` 的配置与专项设置（清单顶部注明来源）：
   - 禁用不必要的后台服务（8 项；win10-optimize profile）：`DiagTrack`、`dmwappushservice`、`WSearch`、`SysMain`、`Spooler`、`WbioSrvc`、`RemoteRegistry`、`PcaSvc`，方式 `sc stop` + `sc config <服务> start= disabled`（本机 8 项当前均已是 Disabled / Stopped）
@@ -198,11 +199,14 @@ tests/                    后端单元测试（unittest）、前后端一致性�
 
 运行中可「暂停」（杀掉 pi 进程）；暂停后可以「继续」（从头重跑这一步）、「跳过这一步」或「终止本次运行」。窗口关闭时也会先终止运行。
 
+- **连续执行**（任务执行页标题右侧的开关，默认关闭，不跨重启保留）：开启后当前项完成后自动执行下一项；需要确认时自动允许，不再弹出确认条；任务未通过时仍然停下，等用户选「重试这一步」或「跳过这一步」。开关只用「连续执行」四个字，不附带解释文字。
+- **执行聚焦布局**：任务未通过时隐藏侧栏、顶栏、页头、标签页、准备条与页脚，左侧是带强调边框的「任务进度」（已完成 / 总数），当前任务卡右上角是「连续执行」开关、「本次执行」标记与「暂停 / 终止」；重试或跳过后回到普通布局。
+
 - **看得见**：当前任务卡里的「pi Agent 执行信息」面板实时显示 pi 的每一步（读取任务 → 只读检查 → 核对结果 → 已确认 → 逐项执行的命令与结果）。面板右上角的「复制」把整段时间线复制到剪贴板，也可以用鼠标选中其中几行再复制。
 - **检查阶段只读**：检查只给 pi `read` / `ls` / `powershell`（找到 Git Bash 才加 `bash`）工具；每条命令先过写命令黑名单（`Remove-` / `Set-` / `Stop-` / `del` / `reg add` / `msiexec /x` 等），命中就杀进程并按未完成处理。
 - **执行阶段**：给 `read` / `write` / `edit` / `ls` / `powershell`；靠系统提示词约束在已确认的计划内，每条命令都进时间线。
 - **超时**：验证 90 秒、检查 300 秒、执行 3600 秒；长时间没有任何输出超过 45 / 180 / 900 秒也会中止。安装 / 卸载类命令（winget、rustup、MSI）常常几分钟没有输出，所以执行阶段的空闲超时放宽到 15 分钟。
-- **重新执行很慢**：每项任务单独检查一次（通常 10–30 秒），36 项任务可能先花十分钟以上；自动检查期间会显示进度，可以暂停。
+- **重新执行很慢**：每项任务单独检查一次（通常 10–30 秒），38 项任务可能先花十分钟以上；自动检查期间会显示进度，可以暂停。
 
 ## 执行历史记录
 
@@ -222,7 +226,7 @@ python -m unittest discover -s tests
 
 - pi 适配层：agent 目录内容（断言 `data/pi-agent` 里不出现密钥明文）、命令行解析、事件映射与 JSON 解析、进程读行 / 超时 / 杀进程树
 - 基础配置向导与翻墙准备项（可控假探针，不触碰真实系统）
-- 任务计划、运行引擎（假 pi 脚本覆盖：连续跳过、停在未完成、确认 / 驳回、跳过、失败后重试 / 跳过、暂停 / 继续、终止写记录）
+- 任务计划、运行引擎（假 pi 脚本覆盖：连续跳过、停在未完成、确认 / 驳回、跳过、失败后重试 / 跳过、暂停 / 继续、终止写记录、连续执行开关（自动执行 / 自动确认 / 失败停下 / 暂停时不自动确认 / 不跨重启保留））
 - 任务清单解析、默认清单内容、运行记录与历史
 - 前后端 Markdown 解析器一致性、API Key 掩码一致性、前端模块图加载（需要 node；缺少时自动跳过）
 - HTTP 层与模型连接配置

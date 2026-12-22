@@ -132,6 +132,10 @@ class Api:
     def run_stop(self):
         return self.engine.stop()
 
+    def run_continuous(self, allow):
+        """「连续执行」开关：开启后当前项完成后自动执行下一项，需要确认时自动允许。"""
+        return self.engine.set_continuous(bool(allow))
+
     # ------------------------------------------------------------ 管理员权限
     def relaunch_admin(self):
         """以管理员身份重启 WinPrep；发起成功后前端关闭当前窗口。"""

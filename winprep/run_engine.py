@@ -3,7 +3,7 @@
 每一项任务：先只读检查 → 已完成则标为「已完成 · 跳过」并自动进入下一项；
 未完成则停下来等用户点「执行这一步」→ 计划会改动系统时再确认一次 → 执行。
 工作线程负责全部 pi 调用；对外的方法只投递命令（执行 / 确认 / 跳过 / 重试 / 继续）
-与标志（暂停 / 停止），并立即返回当前快照。
+与标志（暂停 / 停止 / 连续执行），并立即返回当前快照。
 """
 
 from __future__ import annotations
@@ -38,6 +38,7 @@ class RunEngine:
         self._verdict: dict | None = None
         self._parsed = True
         self._approved: list = []
+        self.continuous = False  # 「连续执行」开关：不跨重启保留，每次启动默认关闭
 
     # ================================================================== 对外
     def snapshot(self) -> dict:
@@ -48,6 +49,7 @@ class RunEngine:
                     "status": "idle",
                     "paused": False,
                     "rerun": False,
+                    "continuous": self.continuous,
                     "started_at": "",
                     "elapsed_ms": 0,
                     "rev": 0,
@@ -57,7 +59,9 @@ class RunEngine:
                     "current": None,
                     "result": None,
                 }
-            return self._state.snapshot()
+            snap = self._state.snapshot()
+            snap["continuous"] = self.continuous
+            return snap
 
     def summary(self) -> dict:
         with self._lock:
@@ -139,6 +143,13 @@ class RunEngine:
         self.pi.cancel("user")
         return self._reply(True, "")
 
+    def set_continuous(self, continuous) -> dict:
+        """「连续执行」开关：开启后当前项完成后自动进入下一项，需要确认时自动允许；有任务未通过时仍会停下。"""
+        with self._lock:
+            self.continuous = bool(continuous)
+            self._cond.notify_all()
+        return self._reply(True, "")
+
     # ================================================================== 内部
     def _reply(self, ok: bool, message: str) -> dict:
         return {"ok": ok, "message": message, "state": self.snapshot()}
@@ -160,8 +171,22 @@ class RunEngine:
             if self._generation == gen:
                 state.add_line(kind, text)
 
-    def _wait(self, gen: int):
-        """阻塞到有用户命令为止；运行被停止或被新一轮取代时返回 None。"""
+    def _auto_command(self, state: RunState, name: str):
+        """连续执行开启、且没有暂停时，返回要自动投递的命令；否则返回 None。"""
+        return (name,) if self.continuous and state.status != "paused" else None
+
+    def _auto_confirm(self, state: RunState, summary: str) -> bool:
+        """连续执行开启时的自动确认：不弹确认条，只记一行时间线。"""
+        state.current["confirm"] = None
+        state.add_line("ok", f"已确认（连续执行）：{summary}")
+        return True
+
+    def _wait(self, gen: int, auto_command=None):
+        """阻塞到有用户命令（或自动命令）为止；运行被停止或被新一轮取代时返回 None。
+
+        用户投递的命令优先；没有用户命令时，auto_command() 在持锁状态下被调用，
+        返回非 None 就当作命令（连续执行开启时用来自动继续）。
+        """
         with self._lock:
             while True:
                 if not self._alive(gen):
@@ -169,6 +194,10 @@ class RunEngine:
                 command, self._pending = self._pending, None
                 if command is not None:
                     return command
+                if auto_command is not None:
+                    automatic = auto_command()
+                    if automatic is not None:
+                        return automatic
                 self._cond.wait(0.2)
 
     def _skip(self, state: RunState, key: str, reason: str) -> None:
@@ -201,9 +230,9 @@ class RunEngine:
             if outcome in ("done", "next"):
                 continue
 
-            # 未完成：等用户点「执行这一步」或「跳过这一步」
+            # 未完成：等用户点「执行这一步」或「跳过这一步」；连续执行开启时自动继续
             while True:
-                command = self._wait(gen)
+                command = self._wait(gen, auto_command=lambda: self._auto_command(state, "execute"))
                 if command is None:
                     return self._finish(state, stopped=True)
                 if command[0] == "skip":
@@ -304,15 +333,25 @@ class RunEngine:
             with self._lock:
                 if not self._alive(gen):
                     return None
-                state.current["confirm"] = {"summary": summary}
-                state.set_task(key, "confirming")
-                state.status = "confirming"
-                if not asked:
-                    state.add_line("ask", f"等待确认：{summary}")
-                    asked = True
-            command = self._wait(gen)
+                if state.status == "paused":
+                    pass  # 暂停中：等继续 / 跳过，不要改回 confirming
+                elif self.continuous:
+                    return self._auto_confirm(state, summary)
+                else:
+                    state.current["confirm"] = {"summary": summary}
+                    state.set_task(key, "confirming")
+                    state.status = "confirming"
+                    if not asked:
+                        state.add_line("ask", f"等待确认：{summary}")
+                        asked = True
+            command = self._wait(gen, auto_command=lambda: self._auto_command(state, "auto_confirm"))
             if command is None:
                 return None
+            if command[0] == "auto_confirm":
+                with self._lock:
+                    if state.status == "paused":
+                        continue
+                    return self._auto_confirm(state, summary)
             if command[0] == "confirm":
                 with self._lock:
                     state.current["confirm"] = None

@@ -71,6 +71,10 @@ def exec_ok(summary="已卸载并复检"):
     return {"ok": True, "result": {"result": "ok", "summary": summary, "reason": ""}, "error": "", "aborted": False}
 
 
+def exec_failed(reason="拒绝访问，需要管理员权限"):
+    return {"ok": False, "result": {"result": "failed", "summary": "", "reason": reason}, "error": reason, "aborted": False}
+
+
 class FakeAgentDir:
     def write(self, base_url, api_name):
         return {"dir": "<fake>", "base_url": base_url, "api_name": api_name}
@@ -496,14 +500,82 @@ def drive(window, server, report: Report) -> None:
         "rows:document.querySelectorAll('#net-card .todo li').length,"
         "total:(document.querySelector('#net-card .sc-total')||{}).textContent||'',"
         "stripButton:!!document.querySelector('#prep-strip [data-act=\"net-toggle\"]'),"
+        "switch:!!document.querySelector('#ai-exec-csw .csw-box'),"
         "workHidden:document.querySelector('#pane-exec .work').hidden,"
         "actions:document.querySelectorAll('#net-card .sc-actions button').length}",
     )
     report.check(
         "net_card",
         net.get("open") and net.get("title") == "网络（翻墙）" and net.get("rows") == 3 and net.get("actions") == 2
-        and net.get("total") == "AI 执行" and not net.get("stripButton") and net.get("workHidden"),
+        and net.get("total") == "AI 执行" and not net.get("stripButton") and net.get("workHidden")
+        and net.get("switch"),
         net,
+    )
+
+    # 9) 连续执行开关：开启后检查到未完成 → 自动确认并执行；未通过时进入执行聚焦布局并停下
+    click(window, '#net-card [data-act="net-toggle"]')
+    wait_for(window, "!document.querySelector('#pane-exec .work').hidden")
+    server.api.engine.pi = FakePi([done(), todo(), done(), done()], [exec_failed()])
+    click(window, "#ai-exec-csw .csw-box")
+    time.sleep(0.5)
+    click(window, '#task-card [data-act="run-start"]')
+    ok = wait_for(window, "document.querySelector('.app').dataset.exec === 'focus'", timeout=15)
+    focus = snapshot(
+        window,
+        "{exec:document.querySelector('.app').dataset.exec,"
+        "side:getComputedStyle(document.querySelector('.sidebar')).display,"
+        "top:getComputedStyle(document.querySelector('.topbar')).display,"
+        "hero:getComputedStyle(document.getElementById('ai-hero-exec')).display,"
+        "tabs:getComputedStyle(document.querySelector('#view-ai > .tabs')).display,"
+        "prep:getComputedStyle(document.getElementById('prep-strip')).display,"
+        "foot:getComputedStyle(document.querySelector('#pane-exec > .footline')).display,"
+        "cols:getComputedStyle(document.querySelector('#pane-exec .work')).gridTemplateColumns,"
+        "border:getComputedStyle(document.getElementById('task-list')).borderTopColor,"
+        "head:(document.querySelector('.tasks-head .panel-title')||{}).textContent||'',"
+        "meta:(document.querySelector('.tasks-head .panel-meta')||{}).textContent||'',"
+        "ctlHidden:document.getElementById('exec-runctl').hidden,"
+        "ctlText:(document.getElementById('exec-runctl')||{}).textContent||'',"
+        "auto:document.querySelector('#exec-runctl .csw-box').checked,"
+        "ring:getComputedStyle(document.getElementById('tc-log')).boxShadow,"
+        "pauseDisabled:document.querySelector('#exec-runctl [data-act=\"run-pause\"]').disabled,"
+        "result:(document.querySelector('#tc-result .res')||{}).textContent||'',"
+        "actions:Array.from(document.querySelectorAll('#tc-actions button')).map(function(b){return b.textContent;}),"
+        "errors:window.__winprepErrors||[]}",
+    )
+    report.check(
+        "exec_focus_failed",
+        ok and focus.get("exec") == "focus"
+        and focus.get("side") == "none" and focus.get("top") == "none" and focus.get("hero") == "none"
+        and focus.get("tabs") == "none" and focus.get("prep") == "none" and focus.get("foot") == "none"
+        and str(focus.get("cols", "")).startswith("400px")
+        and focus.get("border") == "rgb(242, 181, 68)"
+        and focus.get("head") == "任务进度" and focus.get("meta") == "1 / 4 已完成"
+        and "rgb(242, 181, 68)" in focus.get("ring", "")
+        and not focus.get("ctlHidden") and "连续执行" in focus.get("ctlText", "")
+        and "本次执行" in focus.get("ctlText", "") and "暂停" in focus.get("ctlText", "")
+        and "终止" in focus.get("ctlText", "") and focus.get("auto") and focus.get("pauseDisabled")
+        and focus.get("result", "").startswith("未通过：拒绝访问")
+        and focus.get("actions") == ["重试这一步", "跳过这一步"] and not focus.get("errors"),
+        focus,
+    )
+
+    # 聚焦布局里关闭「连续执行」→ 跳过这一步 → 回到普通布局，开关同步为关闭
+    click(window, "#exec-runctl .csw-box")
+    time.sleep(0.5)
+    click(window, '#task-card [data-act="run-skip"]')
+    ok = wait_for(window, "document.querySelector('#task-card [data-act=\"run-start\"]')", timeout=10)
+    after = snapshot(
+        window,
+        "{exec:document.querySelector('.app').dataset.exec||'',"
+        "ctlHidden:document.getElementById('exec-runctl').hidden,"
+        "auto:document.querySelector('#ai-exec-csw .csw-box').checked,"
+        "errors:window.__winprepErrors||[]}",
+    )
+    report.check(
+        "exec_focus_exit",
+        ok and after.get("exec") == "" and after.get("ctlHidden") and not after.get("auto")
+        and not after.get("errors"),
+        after,
     )
 
 

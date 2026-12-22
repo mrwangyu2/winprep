@@ -25,7 +25,7 @@ DOC = """# 清单
 """
 
 SNAPSHOT_KEYS = {
-    "id", "status", "paused", "rerun", "started_at", "elapsed_ms", "rev", "counts",
+    "id", "status", "paused", "rerun", "continuous", "started_at", "elapsed_ms", "rev", "counts",
     "categories", "tasks", "current", "result",
 }
 
@@ -401,6 +401,91 @@ class TestPauseAndStop(EngineCase):
         self.assertTrue(wait_status(engine, "finished"))
         results = sorted(item["result"] for item in self.records())
         self.assertEqual(results, ["completed", "stopped"])
+
+
+class TestContinuous(EngineCase):
+    def test_auto_executes_and_auto_confirms_until_finished(self):
+        # 任务一、任务二已完成；任务三未完成（要写系统）→ 自动确认并执行；任务四已完成
+        pi = FakePi([done(), done(), todo(), done()], [exec_ok()])
+        engine = self.engine(pi)
+        self.assertFalse(engine.snapshot()["continuous"])
+        self.assertTrue(engine.set_continuous(True)["ok"])
+        self.assertTrue(engine.snapshot()["continuous"])
+        engine.start()
+        self.assertTrue(wait_status(engine, "finished"))
+        self.assertEqual(len(pi.execute_calls), 1)
+        self.assertEqual(pi.execute_calls[0][0], "任务三")
+        record = self.history.get(self.records()[0]["id"])
+        self.assertEqual(record["result"], "completed")
+        self.assertTrue(any("已确认（连续执行）" in e["text"] for e in record["events"]))
+        self.assertFalse(any(e["kind"] == "ask" for e in record["events"]))
+
+    def test_stops_at_failure_and_waits_for_retry_or_skip(self):
+        pi = FakePi([todo(), done(), done(), done()], [exec_failed()])
+        engine = self.engine(pi)
+        engine.set_continuous(True)
+        engine.start()
+        self.assertTrue(wait_status(engine, "failed"))
+        snap = engine.snapshot()
+        self.assertEqual(snap["status"], "failed")
+        self.assertEqual(snap["current"]["failure"], "拒绝访问，需要管理员权限")
+        self.assertEqual(len(pi.execute_calls), 1)
+        self.assertTrue(engine.skip()["ok"])
+        self.assertTrue(wait_status(engine, "finished"))
+        self.assertEqual(self.states(engine), ["skipped", "done_skipped", "done_skipped", "done_skipped"])
+
+    def test_turning_on_while_ready_proceeds_automatically(self):
+        pi = FakePi([todo(writes=False), done(), done(), done()], [exec_ok()])
+        engine = self.engine(pi)
+        engine.start()
+        self.assertTrue(wait_status(engine, "ready"))
+        self.assertEqual(pi.execute_calls, [])
+        self.assertTrue(engine.set_continuous(True)["ok"])
+        self.assertTrue(wait_status(engine, "finished"))
+        self.assertEqual(len(pi.execute_calls), 1)
+        self.assertEqual(self.states(engine)[0], "executed")
+
+    def test_turning_on_while_confirming_auto_allows(self):
+        pi = FakePi([todo(), done(), done(), done()], [exec_ok()])
+        engine = self.engine(pi)
+        engine.start()
+        wait_status(engine, "ready")
+        engine.execute()
+        self.assertTrue(wait_status(engine, "confirming"))
+        self.assertTrue(engine.set_continuous(True)["ok"])
+        self.assertTrue(wait_status(engine, "finished"))
+        self.assertEqual(len(pi.execute_calls), 1)
+
+    def test_pause_blocks_auto_confirm_until_resumed(self):
+        pi = FakePi([todo(), done(), done(), done()], [exec_ok()])
+        engine = self.engine(pi)
+        engine.start()
+        wait_status(engine, "ready")
+        engine.execute()
+        self.assertTrue(wait_status(engine, "confirming"))
+        self.assertTrue(engine.pause()["ok"])
+        self.assertTrue(wait_status(engine, "paused"))
+        engine.set_continuous(True)
+        time.sleep(0.3)
+        self.assertEqual(engine.snapshot()["status"], "paused")  # 暂停中不自动确认
+        self.assertEqual(pi.execute_calls, [])
+        self.assertTrue(engine.resume()["ok"])
+        self.assertTrue(wait_status(engine, "finished"))
+        self.assertEqual(len(pi.execute_calls), 1)
+
+    def test_switch_is_not_persisted_between_engines(self):
+        engine = self.engine(FakePi([]))
+        self.assertTrue(engine.set_continuous(True)["ok"])
+        self.assertTrue(engine.snapshot()["continuous"])
+        # 不跨重启保留：每次启动默认关闭，也不写任何选项文件
+        self.assertFalse(self.engine(FakePi([])).snapshot()["continuous"])
+        self.assertEqual(sorted(p.name for p in self.root.iterdir()), ["winprep-agent-tasks.md"])
+
+    def test_idle_toggle_is_allowed(self):
+        engine = self.engine(FakePi([]))
+        self.assertFalse(engine.snapshot()["continuous"])
+        self.assertTrue(engine.set_continuous(True)["ok"])
+        self.assertTrue(engine.snapshot()["continuous"])
 
 
 if __name__ == "__main__":

@@ -192,6 +192,16 @@
   - 说明：Four Symbols 的 GitHub 仓库 mrwangyu2/four-symbols 访问不到（404），没有可下载的发布包；源码目录 C:\frank\develop\four_symbols 不存在时跳过这一项，不要全盘搜索
   - 现状：Pulse 曾在 C:\frank\develop\pulse\dist\Pulse.exe；Four Symbols 源码在 C:\frank\develop\four_symbols（目录已不存在时以跳过处理）
   - 验收：Pulse 托盘图标悬停弹出监控面板；FourSymbols.exe 能启动并进托盘（Four Symbols 无安装来源时跳过并在结果里写明）
+- [x] 以管理员身份运行 AutoHotkey 快捷脚本 my_operations.ahk
+  - 配置：以管理员身份执行 C:\frank\tools\my_operations.ahk，启用快捷按键（LWin+J / LWin+K 切换窗口，LWin+Q 关闭当前窗口，Ctrl+H/J/K/L 方向键）
+  - 方式：脚本非管理员启动时会自动提权（Run *RunAs）；可用 Start-Process "C:\frank\tools\my_operations.ahk" -Verb RunAs，或运行计划任务「AHK my_operations」（最高权限）；AutoHotkey 为 v1.1（C:\Program Files\AutoHotkey\v1.1.37.02\AutoHotkeyU64.exe）
+  - 说明：脚本带 #SingleInstance Force，已经在运行时不要重复启动；AutoHotkey 进程命令行包含 C:\frank\tools\my_operations.ahk
+  - 验收：以管理员身份运行的 AutoHotkey 进程（AutoHotkeyU64.exe / AutoHotkey.exe）正在运行，命令行包含 C:\frank\tools\my_operations.ahk
+- [x] 运行 MapKeyboard 切换按键
+  - 配置：以管理员身份运行 C:\frank\tools\mapkeyboard\MapKeyboard.exe（按键映射工具），打开界面后由用户在界面中切换按键并保存
+  - 方式：Start-Process "C:\frank\tools\mapkeyboard\MapKeyboard.exe" -Verb RunAs；保存后更新注册表 HKLM\SYSTEM\CurrentControlSet\Control\Keyboard Layout\Scancode Map，需重启或重新登录生效
+  - 说明：本机当前已有一套 Scancode Map 映射（LWin 与 Alt 互换、左 Ctrl → CapsLock）；MapKeyboard.exe 已经在运行时不要重复启动
+  - 验收：MapKeyboard.exe 进程正在运行（界面已打开）
 - [ ] 安装 VoiceHub（本机已装 0.7.0；下载地址待确认）
   - 现状：装在 %LOCALAPPDATA%\VoiceHub\voicehub-app.exe，厂商 soundbridge，本地语音转写
   - 说明：网上没找到与本机这一版对应的官方下载地址，确认后补上并勾选

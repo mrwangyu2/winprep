@@ -14,14 +14,14 @@ class TestAiTasksParse(unittest.TestCase):
         self.assertEqual(parsed["warnings"], [])
         self.assertEqual(parsed["title"], "AI 任务清单")
         self.assertEqual([c["title"] for c in parsed["categories"]], ["卸载清理", "常用应用及配置", "系统优化"])
-        self.assertEqual(parsed["stats"], {"categories": 3, "selected": 36, "excluded": 3, "total": 39})
+        self.assertEqual(parsed["stats"], {"categories": 3, "selected": 38, "excluded": 3, "total": 41})
         self.assertEqual(len(parsed["confirm_policy"]), 4)
         self.assertIn("基线", parsed["notes"])
         self.assertIn("执行：", parsed["notes"])
         self.assertIn("win10-optimize", parsed["notes"])
         self.assertEqual(
             [(c["title"], len(c["tasks"]), sum(1 for t in c["tasks"] if t["checked"])) for c in parsed["categories"]],
-            [("卸载清理", 8, 8), ("常用应用及配置", 19, 17), ("系统优化", 12, 11)],
+            [("卸载清理", 8, 8), ("常用应用及配置", 21, 19), ("系统优化", 12, 11)],
         )
 
         excluded = [t["name"] for c in parsed["categories"] for t in c["tasks"] if not t["checked"]]
@@ -144,7 +144,7 @@ class TestAiTasksParse(unittest.TestCase):
 
         sel = selected_categories(parsed)
         self.assertEqual([c["title"] for c in sel], ["卸载清理", "常用应用及配置", "系统优化"])
-        self.assertEqual(sum(len(c["tasks"]) for c in sel), 36)
+        self.assertEqual(sum(len(c["tasks"]) for c in sel), 38)
 
     def test_malformed_checkbox_reports_error(self):
         bad = "# 标题\n\n## 清理\n- [?] 错误写法\n- [x] 正常任务\n"
